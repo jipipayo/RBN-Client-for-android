@@ -1,0 +1,132 @@
+package rbn.core
+
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.net.ServerSocket
+import java.time.Instant
+import kotlin.concurrent.thread
+
+// NOTE: the sample lines are hand written. Replace them with captured RBN output.
+private const val CW = "DX de DL8LAS-#:  14025.0  EA4ABC         CW    15 dB  22 WPM  CQ      1439Z"
+private const val FT8 = "DX de W3LPL-1-#: 14074.0  K1ABC          FT8   -10 dB  CQ      1439Z"
+private val NOW: Instant = Instant.parse("2026-12-04T14:40:00Z")
+
+class ParserTest {
+    @Test fun parsesCw() {
+        val s = SpotParser.parse(CW, NOW)!!
+        assertEquals("DL8LAS", s.spotter)
+        assertEquals("EA4ABC", s.dx)
+        assertEquals(Band.B20, s.band)
+        assertEquals(15, s.snrDb)
+        assertEquals(22, s.speed)
+        assertEquals("CQ", s.type)
+        assertEquals(Instant.parse("2026-12-04T14:39:00Z"), s.time)
+    }
+
+    @Test fun parsesDigitalWithoutSpeed() {
+        val s = SpotParser.parse(FT8, NOW)!!
+        assertEquals("W3LPL", s.spotter)
+        assertEquals(-10, s.snrDb)
+        assertNull(s.speed)
+        assertNotNull(SpotParser.parse(FT8.replace("FT8", "FT4"), NOW))
+    }
+
+    @Test fun spotBeforeMidnightBelongsToYesterday() {
+        val s = SpotParser.parse(CW.replace("1439Z", "2359Z"), Instant.parse("2026-12-05T00:00:30Z"))!!
+        assertEquals(Instant.parse("2026-12-04T23:59:00Z"), s.time)
+    }
+
+    @Test fun rejectsOtherText() {
+        assertNull(SpotParser.parse("Please enter your call:"))
+        assertNull(SpotParser.parse(CW.replace("1439Z", "2599Z")))
+    }
+}
+
+class CtyTest {
+    private val cty = CtyDatabase.parse(
+        """
+        Spain:                    14:  37:  EU:   40.32:     3.43:    -1.0:  EA:
+            AM,EA,EB,=ED1XYZ(14)[37];
+        Canary Islands:           33:  36:  AF:   28.32:    15.85:     0.0:  EA8:
+            AM8,EA8,EB8;
+        Fed. Rep. of Germany:     14:  28:  EU:   51.00:   -10.00:    -1.0:  DL:
+            DA,DL;
+        """.trimIndent()
+    )
+
+    @Test fun longestPrefixAndPortable() {
+        assertEquals("Spain", cty.lookup("EA4ABC")?.name)
+        assertEquals("Canary Islands", cty.lookup("EA8ABC")?.name)
+        assertEquals("Canary Islands", cty.lookup("EA8/DL1ABC")?.name)
+        assertEquals("Spain", cty.lookup("EA4ABC/P")?.name)
+        assertEquals("Spain", cty.lookup("ED1XYZ")?.name)
+        assertNull(cty.lookup("DL1ABC/MM"))
+        assertNull(cty.lookup("ZZ1ZZ"))
+    }
+
+    @Test fun flag() {
+        assertEquals("🇪🇸", Flags.parse("EA\tES").emoji(cty.lookup("EA4ABC")!!))
+    }
+}
+
+class GroupAndFilterTest {
+    private val a = SpotParser.parse(CW, NOW)!!
+
+    @Test fun groupsSameSignal() {
+        val other = a.copy(spotter = "K1TTT", frequencyKhz = 14025.2, snrDb = 30)
+        val far = a.copy(frequencyKhz = 14030.0)
+        val groups = SpotGrouper.group(listOf(a, far, other))
+        assertEquals(2, groups.size)
+        assertEquals(2, groups[0].spotterCount)
+        assertEquals(30, groups[0].bestSnrDb)
+    }
+
+    @Test fun filters() {
+        assertTrue(SpotFilter().matches(a) { null })
+        assertTrue(!SpotFilter(hiddenBands = setOf(Band.B20)).matches(a) { null })
+        assertTrue(!SpotFilter(hiddenDxContinents = setOf("EU")).matches(a) { "EU" })
+    }
+
+    @Test fun callsigns() {
+        assertTrue(Callsigns.isValid("ea4abc"))
+        assertTrue(!Callsigns.isValid("hello"))
+    }
+}
+
+class ClientTest {
+    @Test fun logsInReceivesAndReconnects() = runBlocking {
+        ServerSocket(0).use { server ->
+            val logins = mutableListOf<String>()
+            thread(isDaemon = true) {
+                repeat(2) {
+                    server.accept().use { s ->
+                        s.getOutputStream().write("Please enter your call: ".toByteArray())
+                        logins += s.getInputStream().bufferedReader().readLine()
+                        s.getOutputStream().write("Welcome\r\n$CW\r\n".toByteArray())
+                        s.getOutputStream().flush()
+                    }
+                }
+            }
+            val client = RbnClient("EA4ABC", server.localPort, "127.0.0.1", initialBackoffMillis = 10)
+            val events = withTimeout(5_000) { client.events().take(8).toList() }
+            assertEquals(2, events.count { it is RbnEvent.Received })
+            assertEquals(listOf("EA4ABC", "EA4ABC"), logins.toList())
+        }
+    }
+
+    @Test fun cancelsWhileServerIsSilent() = runBlocking {
+        ServerSocket(0).use { server ->
+            val client = RbnClient("EA4ABC", server.localPort, "127.0.0.1")
+            withTimeout(3_000) { client.events().first() }
+            Unit
+        }
+    }
+}
