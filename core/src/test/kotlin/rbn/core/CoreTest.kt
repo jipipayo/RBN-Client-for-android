@@ -112,6 +112,14 @@ class GroupAndFilterTest {
         assertTrue(!SpotFilter(hiddenDxContinents = setOf("EU")).matches(a) { "EU" })
     }
 
+    @Test fun filtersCwSpeed() {
+        // The sample is 22 WPM; both limits are inclusive.
+        assertTrue(SpotFilter(minWpm = 22, maxWpm = 22).matches(a) { null })
+        assertTrue(!SpotFilter(minWpm = 23).matches(a) { null })
+        assertTrue(!SpotFilter(maxWpm = 21).matches(a) { null })
+        assertTrue(SpotFilter(minWpm = 30).matches(a.copy(mode = "RTTY")) { null })
+    }
+
     @Test fun callsigns() {
         assertTrue(Callsigns.isValid("ea4abc"))
         assertTrue(!Callsigns.isValid("hello"))

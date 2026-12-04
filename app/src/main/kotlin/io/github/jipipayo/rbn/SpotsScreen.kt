@@ -23,6 +23,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -221,6 +222,11 @@ private fun Filters(state: UiState, update: ((Settings) -> Settings) -> Unit) {
         Chips(R.string.modes, MODES, { it }, filter.hiddenModes) { mode ->
             update { s -> s.copy(filter = s.filter.copy(hiddenModes = s.filter.hiddenModes.toggle(mode))) }
         }
+        if ("CW" !in filter.hiddenModes) {
+            WpmRange(filter.minWpm, filter.maxWpm) { min, max ->
+                update { s -> s.copy(filter = s.filter.copy(minWpm = min, maxWpm = max)) }
+            }
+        }
         if (state.hasCountries) {
             Chips(R.string.dx_continent, CONTINENTS, { it }, filter.hiddenDxContinents) { c ->
                 update { s -> s.copy(filter = s.filter.copy(hiddenDxContinents = s.filter.hiddenDxContinents.toggle(c))) }
@@ -232,6 +238,38 @@ private fun Filters(state: UiState, update: ((Settings) -> Settings) -> Unit) {
             }
         }
     }
+}
+
+// The ends of the slider mean "no limit".
+private const val SLIDER_MIN_WPM = 5
+private const val SLIDER_MAX_WPM = 60
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WpmRange(min: Int, max: Int, onChange: (Int, Int) -> Unit) {
+    var range by remember(min, max) {
+        mutableStateOf(
+            min.coerceIn(SLIDER_MIN_WPM, SLIDER_MAX_WPM).toFloat()..
+                max.coerceIn(SLIDER_MIN_WPM, SLIDER_MAX_WPM).toFloat()
+        )
+    }
+    val low = range.start.roundToInt()
+    val high = range.endInclusive.roundToInt()
+    val highLabel = if (high == SLIDER_MAX_WPM) "$high+" else "$high"
+    Text(stringResource(R.string.cw_speed, low, highLabel), style = MaterialTheme.typography.titleSmall)
+    RangeSlider(
+        value = range,
+        onValueChange = { range = it },
+        valueRange = SLIDER_MIN_WPM.toFloat()..SLIDER_MAX_WPM.toFloat(),
+        // Saved on release only, to avoid writing the settings while dragging.
+        onValueChangeFinished = {
+            onChange(
+                if (range.start.roundToInt() == SLIDER_MIN_WPM) 0 else range.start.roundToInt(),
+                if (range.endInclusive.roundToInt() == SLIDER_MAX_WPM) Int.MAX_VALUE else range.endInclusive.roundToInt(),
+            )
+        },
+        modifier = Modifier.padding(bottom = 12.dp),
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -3,6 +3,7 @@ package io.github.jipipayo.rbn
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -32,6 +33,8 @@ class SettingsStore(private val context: Context) {
             p[MODES] = s.filter.hiddenModes
             p[DX] = s.filter.hiddenDxContinents
             p[SPOTTER] = s.filter.hiddenSpotterContinents
+            p[MIN_WPM] = s.filter.minWpm
+            p[MAX_WPM] = s.filter.maxWpm
         }
     }
 
@@ -44,6 +47,8 @@ class SettingsStore(private val context: Context) {
             hiddenModes = this[MODES].orEmpty(),
             hiddenDxContinents = this[DX].orEmpty(),
             hiddenSpotterContinents = this[SPOTTER].orEmpty(),
+            minWpm = this[MIN_WPM] ?: 0,
+            maxWpm = this[MAX_WPM] ?: Int.MAX_VALUE,
         ),
     )
 
@@ -54,5 +59,7 @@ class SettingsStore(private val context: Context) {
         val MODES = stringSetPreferencesKey("hidden_modes")
         val DX = stringSetPreferencesKey("hidden_dx_continents")
         val SPOTTER = stringSetPreferencesKey("hidden_spotter_continents")
+        val MIN_WPM = intPreferencesKey("min_wpm")
+        val MAX_WPM = intPreferencesKey("max_wpm")
     }
 }
