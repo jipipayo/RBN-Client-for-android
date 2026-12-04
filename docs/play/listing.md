@@ -12,11 +12,11 @@ Spots de la Reverse Beacon Network en tu móvil: CW, RTTY, FT8 y FT4.
 
 ### Descripción completa
 
-Sigue en directo lo que escuchan los skimmers de la Reverse Beacon Network (RBN).
+Sigue en directo lo que escuchan los receptores automáticos (skimmers) de la Reverse Beacon Network (RBN).
 
 • Spots en vivo de CW y RTTY, y de FT8/FT4 si lo activas
-• Reportes agrupados por estación, con señal, velocidad y número de skimmers
-• Detalle de cada estación, con los skimmers que la escuchan y enlace a QRZ.com
+• Reportes agrupados por estación, con señal, velocidad y número de receptores
+• Detalle de cada estación, con la hora, los receptores que la escuchan y enlace a QRZ.com
 • Filtros por banda, modo, velocidad de CW y continente
 • País y bandera de cada indicativo
 • Sin anuncios ni rastreo
@@ -45,7 +45,7 @@ Follow live what the Reverse Beacon Network (RBN) skimmers are hearing.
 
 • Live CW and RTTY spots, plus FT8/FT4 if you enable it
 • Reports grouped by station, with signal, speed and number of skimmers
-• Station details, with every skimmer that hears it and a QRZ.com link
+• Station details, with the time, every skimmer that hears it and a QRZ.com link
 • Filters by band, mode, CW speed and continent
 • Country and flag for each callsign
 • No ads, no tracking

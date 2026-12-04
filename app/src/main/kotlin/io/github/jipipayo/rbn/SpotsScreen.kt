@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -55,6 +56,8 @@ import rbn.core.RbnEvent
 private val MODES = listOf("CW", "RTTY", "FT8", "FT4", "PSK31", "PSK63", "PSK125")
 private val CONTINENTS = listOf("EU", "NA", "SA", "AF", "AS", "OC")
 private val UTC = DateTimeFormatter.ofPattern("HH:mm'Z'").withZone(ZoneOffset.UTC)
+private val UTC_DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneOffset.UTC)
+private val CLOCK = DateTimeFormatter.ofPattern("HH:mm")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -165,6 +168,13 @@ private fun SpotDetails(row: Row, country: (String) -> Country?, close: () -> Un
                             if (speeds.isEmpty()) null else "${speeds.average().roundToInt()} $unit",
                             g.spots.last().type.ifEmpty { null },
                         ).joinToString(" · ")
+                    )
+                    Text(
+                        stringResource(
+                            R.string.last_heard,
+                            UTC_DATE_TIME.format(g.lastTime),
+                            CLOCK.format(g.lastTime.atZone(ZoneId.systemDefault())),
+                        )
                     )
                     TextButton(onClick = { uriHandler.openUri("https://www.qrz.com/db/${g.dx}") }) {
                         Text(stringResource(R.string.open_qrz))

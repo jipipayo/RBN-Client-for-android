@@ -12,7 +12,7 @@
     <string name="bands">Bandas</string>
     <string name="modes">Modos</string>
     <string name="dx_continent">Continente de la estación escuchada</string>
-    <string name="spotter_continent">Continente del skimmer</string>
+    <string name="spotter_continent">Continente del receptor</string>
     <string name="connected">Conectado</string>
     <string name="connecting">Conectando…</string>
     <string name="disconnected">Desconectado: %1$s</string>
@@ -22,9 +22,10 @@
     <string name="done">Hecho</string>
     <string name="no_cty">Falta cty.dat: no hay países ni filtros por continente.</string>
     <string name="open_qrz">Ver en QRZ.com</string>
+    <string name="last_heard">Última escucha: %1$s UTC (%2$s local)</string>
     <plurals name="spotters">
-        <item quantity="one">%1$d skimmer</item>
-        <item quantity="other">%1$d skimmers</item>
+        <item quantity="one">%1$d receptor</item>
+        <item quantity="other">%1$d receptores</item>
     </plurals>
     <string name="cw_speed">Velocidad CW: %1$d–%2$s WPM</string>
     <string name="about">Acerca de</string>
