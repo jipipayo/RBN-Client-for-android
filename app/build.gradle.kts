@@ -13,8 +13,22 @@ android {
         applicationId = "io.github.jipipayo.rbn"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
         versionName = "0.1.0"
+    }
+
+    // CI provides a fixed key so that new builds install over old ones.
+    // Without it the default debug key of the machine is used.
+    signingConfigs {
+        getByName("debug") {
+            val keystore = System.getenv("KEYSTORE_FILE")
+            if (!keystore.isNullOrEmpty()) {
+                storeFile = file(keystore)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = "rbn"
+                keyPassword = System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildFeatures { compose = true }
