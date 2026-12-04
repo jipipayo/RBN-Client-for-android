@@ -18,9 +18,13 @@
     <string name="connecting">Connecting…</string>
     <string name="disconnected">Disconnected: %1$s</string>
     <string name="waiting">Waiting for spots…</string>
-    <string name="spotters">%1$d skimmers</string>
     <string name="unrecognized">Unrecognized lines: %1$d</string>
     <string name="copy">Copy last</string>
     <string name="done">Done</string>
     <string name="no_cty">No cty.dat bundled: countries and continent filters are unavailable.</string>
+    <string name="open_qrz">Open in QRZ.com</string>
+    <plurals name="spotters">
+        <item quantity="one">%1$d skimmer</item>
+        <item quantity="other">%1$d skimmers</item>
+    </plurals>
 </resources>

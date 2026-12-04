@@ -35,6 +35,8 @@ private const val REFRESH_MILLIS = 700L
 
 data class Row(val group: SpotGroup, val entity: Entity?, val flag: String?)
 
+data class Country(val entity: Entity, val flag: String?)
+
 data class UiState(
     val loaded: Boolean = false,
     val settings: Settings = Settings(),
@@ -58,6 +60,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var unrecognizedCount = 0
     private var lastUnrecognized: String? = null
 
+    @Volatile
     private var countries: Countries? = null
 
     /** Connections only live while the UI is observing this state. */
@@ -81,6 +84,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun update(transform: (Settings) -> Settings) {
         viewModelScope.launch { store.update(transform) }
+    }
+
+    fun country(callsign: String): Country? {
+        val db = countries ?: return null
+        val entity = db.cty?.lookup(callsign) ?: return null
+        return Country(entity, db.flags?.emoji(entity))
     }
 
     private fun connections(call: String, feeds: Set<Feed>) = channelFlow<Unit> {

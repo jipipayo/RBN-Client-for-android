@@ -3,6 +3,7 @@ package io.github.jipipayo.rbn
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,6 +21,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -27,17 +29,23 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import rbn.core.Band
 import rbn.core.Callsigns
 import rbn.core.Feed
@@ -49,7 +57,12 @@ private val UTC = DateTimeFormatter.ofPattern("HH:mm'Z'").withZone(ZoneOffset.UT
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SpotsScreen(state: UiState, update: ((Settings) -> Settings) -> Unit) {
+fun SpotsScreen(
+    state: UiState,
+    country: (String) -> Country?,
+    update: ((Settings) -> Settings) -> Unit,
+) {
+    var selected by remember { mutableStateOf<Row?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
 
@@ -67,8 +80,15 @@ fun SpotsScreen(state: UiState, update: ((Settings) -> Settings) -> Unit) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (showFilters) Filters(state, update) else Spots(state)
+            if (showFilters) Filters(state, update) else Spots(state) { selected = it }
         }
+    }
+
+    selected?.let { previous ->
+        // Follow the signal while new reports arrive; keep the last data if it leaves the list.
+        val current = state.rows.firstOrNull { it.isSameSignal(previous) } ?: previous
+        SideEffect { if (selected != null) selected = current }
+        SpotDetails(current, country) { selected = null }
     }
 
     val needsCallsign = state.loaded && !Callsigns.isValid(state.settings.callsign)
@@ -78,7 +98,7 @@ fun SpotsScreen(state: UiState, update: ((Settings) -> Settings) -> Unit) {
 }
 
 @Composable
-private fun Spots(state: UiState) {
+private fun Spots(state: UiState, onSelect: (Row) -> Unit) {
     val context = LocalContext.current
     state.status.forEach { (feed, event) ->
         val text = when (event) {
@@ -101,13 +121,14 @@ private fun Spots(state: UiState) {
         items(state.rows) { row ->
             val g = row.group
             ListItem(
+                modifier = Modifier.clickable { onSelect(row) },
                 headlineContent = { Text(listOfNotNull(row.flag, g.dx).joinToString(" ")) },
                 supportingContent = {
                     val speed = g.spots.last().let { s -> s.speed?.let { "$it ${s.speedUnit}" } }
                     Text(
                         listOfNotNull(
                             row.entity?.name, g.mode, "${g.bestSnrDb} dB", speed,
-                            stringResource(R.string.spotters, g.spotterCount),
+                            pluralStringResource(R.plurals.spotters, g.spotterCount, g.spotterCount),
                         ).joinToString(" · ")
                     )
                 },
@@ -119,6 +140,67 @@ private fun Spots(state: UiState) {
         }
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SpotDetails(row: Row, country: (String) -> Country?, close: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    val g = row.group
+    val speeds = g.spots.mapNotNull { it.speed }
+    val unit = g.spots.firstNotNullOfOrNull { it.speedUnit }
+    ModalBottomSheet(onDismissRequest = close) {
+        LazyColumn(Modifier.fillMaxWidth()) {
+            item {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    Text(
+                        listOfNotNull(row.flag, g.dx).joinToString(" "),
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                    row.entity?.let { Text("${it.name} · ${it.continent}") }
+                    Text(
+                        listOfNotNull(
+                            String.format(Locale.US, "%.1f kHz", g.spots.map { it.frequencyKhz }.average()),
+                            g.mode,
+                            if (speeds.isEmpty()) null else "${speeds.average().roundToInt()} $unit",
+                            g.spots.last().type.ifEmpty { null },
+                        ).joinToString(" · ")
+                    )
+                    TextButton(onClick = { uriHandler.openUri("https://www.qrz.com/db/${g.dx}") }) {
+                        Text(stringResource(R.string.open_qrz))
+                    }
+                    Text(
+                        pluralStringResource(R.plurals.spotters, g.spotterCount, g.spotterCount),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                }
+            }
+            // Newest report first.
+            items(g.spots.asReversed()) { spot ->
+                val from = country(spot.spotter)
+                ListItem(
+                    headlineContent = { Text(listOfNotNull(from?.flag, spot.spotter).joinToString(" ")) },
+                    supportingContent = {
+                        Text(
+                            listOfNotNull(
+                                from?.entity?.name,
+                                "${spot.snrDb} dB",
+                                spot.speed?.let { "$it ${spot.speedUnit}" },
+                            ).joinToString(" · ")
+                        )
+                    },
+                    trailingContent = {
+                        Text(String.format(Locale.US, "%.1f\n%s", spot.frequencyKhz, UTC.format(spot.time)))
+                    },
+                )
+                HorizontalDivider()
+            }
+        }
+    }
+}
+
+private fun Row.isSameSignal(other: Row) =
+    group.dx == other.group.dx && group.mode == other.group.mode &&
+        abs(group.frequencyKhz - other.group.frequencyKhz) <= 0.5
 
 @Composable
 private fun Small(text: String) =
