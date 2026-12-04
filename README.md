@@ -21,6 +21,10 @@ GitHub Actions builds a debug APK on every push.
 [country-files.com](https://www.country-files.com/) (version 20261130). Replace it
 with a newer download to update it.
 
+## Privacy
+
+See [PRIVACY.md](PRIVACY.md).
+
 ## License
 
 GPLv3. `itu_iso_mapping.txt` comes from the original project.

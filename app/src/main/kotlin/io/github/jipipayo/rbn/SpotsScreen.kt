@@ -291,6 +291,7 @@ private fun SettingsDialog(
     close: () -> Unit,
 ) {
     var call by rememberSaveable { mutableStateOf(settings.callsign) }
+    var showAbout by rememberSaveable { mutableStateOf(false) }
     var cw by rememberSaveable { mutableStateOf(Feed.CW_RTTY in settings.feeds) }
     var digital by rememberSaveable { mutableStateOf(Feed.DIGITAL in settings.feeds) }
 
@@ -310,6 +311,7 @@ private fun SettingsDialog(
                     Text(stringResource(R.string.feeds), style = MaterialTheme.typography.titleSmall)
                     FilterChip(selected = cw, onClick = { cw = !cw }, label = { Text(feedName(Feed.CW_RTTY)) })
                     FilterChip(selected = digital, onClick = { digital = !digital }, label = { Text(feedName(Feed.DIGITAL)) })
+                    TextButton(onClick = { showAbout = true }) { Text(stringResource(R.string.about)) }
                 }
             }
         },
@@ -326,6 +328,28 @@ private fun SettingsDialog(
         dismissButton = if (canDismiss) {
             { TextButton(onClick = close) { Text(stringResource(R.string.cancel)) } }
         } else null,
+    )
+
+    if (showAbout) AboutDialog { showAbout = false }
+}
+
+private const val SOURCE_URL = "https://github.com/jipipayo/RBN-Client-for-android"
+private const val PRIVACY_URL = "$SOURCE_URL/blob/master/PRIVACY.md"
+
+@Composable
+private fun AboutDialog(close: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(stringResource(R.string.app_name) + " " + BuildConfig.VERSION_NAME) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.about_text))
+                TextButton(onClick = { uriHandler.openUri(SOURCE_URL) }) { Text(stringResource(R.string.source_code)) }
+                TextButton(onClick = { uriHandler.openUri(PRIVACY_URL) }) { Text(stringResource(R.string.privacy_policy)) }
+            }
+        },
+        confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.done)) } },
     )
 }
 

@@ -31,7 +31,22 @@ android {
         }
     }
 
-    buildFeatures { compose = true }
+    // Upload key for Google Play. Without it the release bundle is left unsigned.
+    val uploadKeystore = System.getenv("UPLOAD_KEYSTORE_FILE")
+    if (!uploadKeystore.isNullOrEmpty()) {
+        val upload = signingConfigs.create("upload") {
+            storeFile = file(uploadKeystore)
+            storePassword = System.getenv("UPLOAD_KEYSTORE_PASSWORD")
+            keyAlias = "upload"
+            keyPassword = System.getenv("UPLOAD_KEYSTORE_PASSWORD")
+        }
+        buildTypes.getByName("release").signingConfig = upload
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

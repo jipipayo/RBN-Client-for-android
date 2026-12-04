@@ -27,4 +27,8 @@
         <item quantity="other">%1$d skimmers</item>
     </plurals>
     <string name="cw_speed">Velocidad CW: %1$d–%2$s WPM</string>
+    <string name="about">Acerca de</string>
+    <string name="about_text">Cliente no oficial de la Reverse Beacon Network, sin relación con ella.\n\nSoftware libre bajo la GNU GPL v3, sin garantía. Reescritura de ReverseBeaconClient, de Camil Staps.\n\nFichero de países de Jim Reisert, AD1C (country-files.com).</string>
+    <string name="source_code">Código fuente y licencia</string>
+    <string name="privacy_policy">Política de privacidad</string>
 </resources>
