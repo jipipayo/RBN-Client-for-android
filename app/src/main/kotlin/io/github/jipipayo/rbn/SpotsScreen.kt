@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import java.text.Collator
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -114,6 +115,8 @@ private fun Spots(state: UiState, onSelect: (Row) -> Unit) {
         Small("${feedName(feed)}: $text")
     }
     if (state.loaded && !state.hasCountries) Small(stringResource(R.string.no_cty))
+    val chosen = state.settings.filter.onlySpotters.size
+    if (chosen > 0) Small(pluralStringResource(R.plurals.only_spotters, chosen, chosen))
     state.lastUnrecognized?.let { line ->
         Small(stringResource(R.string.unrecognized, state.unrecognizedCount))
         TextButton(onClick = { copy(context, line) }) { Text(stringResource(R.string.copy)) }
@@ -247,7 +250,51 @@ private fun Filters(state: UiState, update: ((Settings) -> Settings) -> Unit) {
                 }
             }
         }
+        SpotterChoice(state, update)
     }
+}
+
+/** Second level of the spotter continent filter: single receivers, grouped by country. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SpotterChoice(state: UiState, update: ((Settings) -> Settings) -> Unit) {
+    val filter = state.settings.filter
+    val chosen = filter.onlySpotters
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    fun choose(calls: Set<String>) = update { s -> s.copy(filter = s.filter.copy(onlySpotters = calls)) }
+
+    TextButton(onClick = { expanded = !expanded }) {
+        val title = stringResource(R.string.choose_spotters)
+        val count = if (chosen.isEmpty()) "" else " (${chosen.size})"
+        Text("$title$count ${if (expanded) "▲" else "▼"}")
+    }
+    if (chosen.isNotEmpty()) {
+        TextButton(onClick = { choose(emptySet()) }) { Text(stringResource(R.string.clear_spotters)) }
+    }
+    if (!expanded) return
+
+    Text(stringResource(R.string.choose_spotters_help), style = MaterialTheme.typography.bodySmall)
+    // Chosen receivers stay listed even if their continent is hidden, so they can be removed.
+    val listed = state.spotters.filter {
+        it.callsign in chosen || it.country?.entity?.continent !in filter.hiddenSpotterContinents
+    }
+    listed.groupBy { it.country?.entity?.name.orEmpty() }.toSortedMap(Collator.getInstance()::compare)
+        .forEach { (name, spotters) ->
+            Text(
+                listOfNotNull(spotters.first().country?.flag, name.ifEmpty { "?" }).joinToString(" "),
+                Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                spotters.forEach { spotter ->
+                    FilterChip(
+                        selected = spotter.callsign in chosen,
+                        onClick = { choose(chosen.toggle(spotter.callsign)) },
+                        label = { Text(spotter.callsign) },
+                    )
+                }
+            }
+        }
 }
 
 // The ends of the slider mean "no limit".

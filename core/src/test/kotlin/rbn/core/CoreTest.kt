@@ -125,6 +125,13 @@ class GroupAndFilterTest {
         assertTrue(!SpotFilter(hiddenDxContinents = setOf("EU")).matches(a) { "EU" })
     }
 
+    @Test fun filtersChosenSpotters() {
+        assertTrue(SpotFilter(onlySpotters = setOf(a.spotter, "K1TTT")).matches(a) { null })
+        assertTrue(!SpotFilter(onlySpotters = setOf("K1TTT")).matches(a) { null })
+        // The continent filter still applies to a chosen spotter.
+        assertTrue(!SpotFilter(onlySpotters = setOf(a.spotter), hiddenSpotterContinents = setOf("EU")).matches(a) { "EU" })
+    }
+
     @Test fun filtersCwSpeed() {
         // The sample is 22 WPM; both limits are inclusive.
         assertTrue(SpotFilter(minWpm = 22, maxWpm = 22).matches(a) { null })

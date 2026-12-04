@@ -23,6 +23,13 @@
     <string name="no_cty">Falta cty.dat: no hay países ni filtros por continente.</string>
     <string name="open_qrz">Ver en QRZ.com</string>
     <string name="last_heard">Última escucha: %1$s UTC (%2$s local)</string>
+    <string name="choose_spotters">Elegir receptores</string>
+    <string name="choose_spotters_help">Marca los que quieras ver. Sin marcar ninguno se ven todos. La lista se llena según la app los va oyendo.</string>
+    <string name="clear_spotters">Quitar selección de receptores</string>
+    <plurals name="only_spotters">
+        <item quantity="one">Mostrando solo %1$d receptor elegido</item>
+        <item quantity="other">Mostrando solo %1$d receptores elegidos</item>
+    </plurals>
     <plurals name="spotters">
         <item quantity="one">%1$d receptor</item>
         <item quantity="other">%1$d receptores</item>

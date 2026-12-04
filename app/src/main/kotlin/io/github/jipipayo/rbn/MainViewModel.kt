@@ -30,7 +30,7 @@ import rbn.core.SpotGroup
 import rbn.core.SpotGrouper
 import rbn.core.parseEntityNames
 
-private const val BUFFER_SIZE = 2000
+private const val BUFFER_SIZE = 5000
 private const val MAX_ROWS = 200
 private const val REFRESH_MILLIS = 700L
 
@@ -38,11 +38,16 @@ data class Row(val group: SpotGroup, val entity: Entity?, val flag: String?)
 
 data class Country(val entity: Entity, val flag: String?)
 
+/** A receiver that can be chosen in the filters. */
+data class Spotter(val callsign: String, val country: Country?)
+
 data class UiState(
     val loaded: Boolean = false,
     val settings: Settings = Settings(),
     val status: Map<Feed, RbnEvent> = emptyMap(),
     val rows: List<Row> = emptyList(),
+    /** Receivers heard since the app started, plus the chosen ones. */
+    val spotters: List<Spotter> = emptyList(),
     val unrecognizedCount: Int = 0,
     val lastUnrecognized: String? = null,
     val hasCountries: Boolean = true,
@@ -58,6 +63,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val lock = Mutex()
     private val spots = ArrayDeque<Spot>()
     private val status = mutableMapOf<Feed, RbnEvent>()
+    private val heardSpotters = mutableSetOf<String>()
     private var unrecognizedCount = 0
     private var lastUnrecognized: String? = null
 
@@ -107,6 +113,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         when (event) {
             is RbnEvent.Received -> {
                 spots.addLast(event.spot)
+                heardSpotters.add(event.spot.spotter)
                 if (spots.size > BUFFER_SIZE) spots.removeFirst()
             }
             is RbnEvent.Unrecognized -> {
@@ -130,6 +137,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             settings = settings,
             status = status.toMap(),
             rows = rows,
+            spotters = (heardSpotters + settings.filter.onlySpotters).sorted().map { call ->
+                val entity = db.cty?.lookup(call)
+                Spotter(call, entity?.let { Country(it, db.flags?.emoji(it)) })
+            },
             unrecognizedCount = unrecognizedCount,
             lastUnrecognized = lastUnrecognized,
             hasCountries = db.cty != null,

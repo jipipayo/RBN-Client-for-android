@@ -24,6 +24,13 @@
     <string name="no_cty">No cty.dat bundled: countries and continent filters are unavailable.</string>
     <string name="open_qrz">Open in QRZ.com</string>
     <string name="last_heard">Last heard: %1$s UTC (%2$s local)</string>
+    <string name="choose_spotters">Choose receivers</string>
+    <string name="choose_spotters_help">Tap the ones you want to see. With none chosen, all are shown. The list fills up as the app hears them.</string>
+    <string name="clear_spotters">Clear receiver selection</string>
+    <plurals name="only_spotters">
+        <item quantity="one">Showing only %1$d chosen receiver</item>
+        <item quantity="other">Showing only %1$d chosen receivers</item>
+    </plurals>
     <plurals name="spotters">
         <item quantity="one">%1$d skimmer</item>
         <item quantity="other">%1$d skimmers</item>

@@ -13,9 +13,12 @@ data class SpotFilter(
     /** Speed limits only apply to CW spots. */
     val minWpm: Int = 0,
     val maxWpm: Int = Int.MAX_VALUE,
+    /** When not empty, only reports from these spotters are shown. */
+    val onlySpotters: Set<String> = emptySet(),
 ) {
     fun matches(spot: Spot, continentOf: (String) -> String?): Boolean =
         spot.band !in hiddenBands &&
+            (onlySpotters.isEmpty() || spot.spotter in onlySpotters) &&
             spot.mode !in hiddenModes &&
             (spot.mode != "CW" || spot.speed == null || spot.speed in minWpm..maxWpm) &&
             (hiddenDxContinents.isEmpty() || continentOf(spot.dx) !in hiddenDxContinents) &&
