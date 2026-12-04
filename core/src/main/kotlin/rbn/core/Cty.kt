@@ -57,18 +57,31 @@ class CtyDatabase private constructor(
 
 /** Maps a primary prefix to a flag emoji, using lines of "prefix<TAB>ISO[;ISO]". */
 class Flags private constructor(private val iso: Map<String, String>) {
-    fun emoji(entity: Entity): String? {
-        val code = iso[entity.primaryPrefix] ?: return null
-        return code.map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
-    }
+    fun emoji(entity: Entity): String? = iso[entity.primaryPrefix]
 
     companion object {
+        // Names used by the mapping file that are not ISO country codes.
+        private val SUBDIVISIONS = mapOf("england" to "gbeng", "_scotland" to "gbsct", "_wales" to "gbwls")
+
         fun parse(text: String) = Flags(
             text.lineSequence().mapNotNull { line ->
                 val (prefix, codes) = line.split('\t').takeIf { it.size >= 2 } ?: return@mapNotNull null
-                val code = codes.trim().take(2).uppercase()
-                if (code.length == 2 && code.all { it in 'A'..'Z' }) prefix to code else null
+                val flag = codes.trim().split(';').firstNotNullOfOrNull(::toEmoji) ?: return@mapNotNull null
+                prefix to flag
             }.toMap()
         )
+
+        private fun toEmoji(code: String): String? {
+            // Subdivision flags are a black flag followed by tag characters.
+            SUBDIVISIONS[code]?.let { tag ->
+                return codePoints(listOf(0x1F3F4) + tag.map { 0xE0000 + it.code } + 0xE007F)
+            }
+            val iso = if (code == "_united_nations") "UN" else code
+            if (iso.length != 2 || !iso.all { it in 'A'..'Z' }) return null
+            return codePoints(iso.map { 0x1F1E6 + (it - 'A') })
+        }
+
+        private fun codePoints(points: List<Int>) =
+            points.joinToString("") { String(Character.toChars(it)) }
     }
 }

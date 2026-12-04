@@ -77,6 +77,23 @@ class CtyTest {
     }
 }
 
+class BundledDataTest {
+    // Gradle runs tests from the module directory.
+    private fun asset(name: String) = java.io.File("../app/src/main/assets/$name").readText()
+
+    @Test fun readsBundledFiles() {
+        val cty = CtyDatabase.parse(asset("cty.dat"))
+        val flags = Flags.parse(asset("itu_iso_mapping.txt"))
+        assertEquals("Spain", cty.lookup("EA4ABC")?.name)
+        assertEquals("Canary Islands", cty.lookup("EA8/DL1ABC")?.name)
+        assertEquals("United States", cty.lookup("W3LPL")?.name)
+        fun flag(call: String) = flags.emoji(cty.lookup(call)!!)
+        assertEquals("\uD83C\uDDEA\uD83C\uDDF8", flag("EA4ABC"))
+        val black = "\uD83C\uDFF4"
+        listOf("G4ABC", "GM3XYZ", "GW3XYZ").forEach { assertTrue(flag(it)!!.startsWith(black)) }
+    }
+}
+
 class GroupAndFilterTest {
     private val a = SpotParser.parse(CW, NOW)!!
 

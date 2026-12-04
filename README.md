@@ -17,8 +17,9 @@ GitHub Actions builds a debug APK on every push.
 
 ## Country data
 
-Download `cty.dat` from [country-files.com](https://www.country-files.com/) (by Jim Reisert, AD1C)
-and save it as `app/src/main/assets/cty.dat`. Without it the app works, but shows no countries.
+`app/src/main/assets/cty.dat` is the country file by Jim Reisert, AD1C, from
+[country-files.com](https://www.country-files.com/) (version 20261130). Replace it
+with a newer download to update it.
 
 ## License
 
