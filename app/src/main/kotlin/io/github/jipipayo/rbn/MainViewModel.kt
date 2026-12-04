@@ -28,6 +28,7 @@ import rbn.core.RbnEvent
 import rbn.core.Spot
 import rbn.core.SpotGroup
 import rbn.core.SpotGrouper
+import rbn.core.parseEntityNames
 
 private const val BUFFER_SIZE = 2000
 private const val MAX_ROWS = 200
@@ -141,8 +142,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: IOException) {
             null
         }
+        val namesAsset = getApplication<Application>().getString(R.string.entity_names_asset)
+        val names = if (namesAsset.isEmpty()) null else asset(namesAsset)?.let(::parseEntityNames)
         return Countries(
-            asset("cty.dat")?.let(CtyDatabase::parse),
+            asset("cty.dat")?.let { CtyDatabase.parse(it, names.orEmpty()) },
             asset("itu_iso_mapping.txt")?.let(Flags::parse),
         )
     }

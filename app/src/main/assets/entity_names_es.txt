@@ -1,0 +1,340 @@
+1A	Soberana Orden de Malta
+1S	Islas Spratly
+3A	Mónaco
+3B6	Agalega y San Brandón
+3B8	Mauricio
+3B9	Isla Rodrigues
+3C	Guinea Ecuatorial
+3C0	Isla de Annobón
+3D2	Fiyi
+3D2/c	Arrecife Conway
+3D2/r	Isla Rotuma
+3DA	Esuatini
+3V	Túnez
+3W	Vietnam
+3X	Guinea
+3Y/b	Isla Bouvet
+3Y/p	Isla Pedro I
+4J	Azerbaiyán
+4L	Georgia
+4O	Montenegro
+4S	Sri Lanka
+4U1I	Sede de la UIT
+4U1U	Sede de la ONU
+4W	Timor Oriental
+4X	Israel
+5A	Libia
+5B	Chipre
+5H	Tanzania
+5N	Nigeria
+5R	Madagascar
+5T	Mauritania
+5U	Níger
+5V	Togo
+5W	Samoa
+5X	Uganda
+5Z	Kenia
+6W	Senegal
+6Y	Jamaica
+7O	Yemen
+7P	Lesoto
+7Q	Malaui
+7X	Argelia
+8P	Barbados
+8Q	Maldivas
+8R	Guyana
+9A	Croacia
+9G	Ghana
+9H	Malta
+9J	Zambia
+9K	Kuwait
+9L	Sierra Leona
+9M2	Malasia Occidental
+9M6	Malasia Oriental
+9N	Nepal
+9Q	Rep. Dem. del Congo
+9U	Burundi
+9V	Singapur
+9X	Ruanda
+9Y	Trinidad y Tobago
+A2	Botsuana
+A3	Tonga
+A4	Omán
+A5	Bután
+A6	Emiratos Árabes Unidos
+A7	Catar
+A9	Baréin
+AP	Pakistán
+BS7	Arrecife Scarborough
+BV	Taiwán
+BV9P	Isla Pratas
+BY	China
+C2	Nauru
+C3	Andorra
+C5	Gambia
+C6	Bahamas
+C9	Mozambique
+CE	Chile
+CE0X	San Félix y San Ambrosio
+CE0Y	Isla de Pascua
+CE0Z	Archipiélago Juan Fernández
+CE9	Antártida
+CM	Cuba
+CN	Marruecos
+CP	Bolivia
+CT	Portugal
+CT3	Madeira
+CU	Azores
+CX	Uruguay
+CY0	Isla Sable
+CY9	Isla San Pablo
+D2	Angola
+D4	Cabo Verde
+D6	Comoras
+DL	Alemania
+DU	Filipinas
+E3	Eritrea
+E4	Palestina
+E5/n	Islas Cook del Norte
+E5/s	Islas Cook del Sur
+E6	Niue
+E7	Bosnia y Herzegovina
+EA	España
+EA6	Islas Baleares
+EA8	Islas Canarias
+EA9	Ceuta y Melilla
+EI	Irlanda
+EK	Armenia
+EL	Liberia
+EP	Irán
+ER	Moldavia
+ES	Estonia
+ET	Etiopía
+EU	Bielorrusia
+EX	Kirguistán
+EY	Tayikistán
+EZ	Turkmenistán
+F	Francia
+FG	Guadalupe
+FH	Mayotte
+FJ	San Bartolomé
+FK	Nueva Caledonia
+FK/c	Islas Chesterfield
+FM	Martinica
+FO	Polinesia Francesa
+FO/a	Islas Australes
+FO/c	Isla Clipperton
+FO/m	Islas Marquesas
+FP	San Pedro y Miquelón
+FR	Isla Reunión
+FS	San Martín
+FT/g	Islas Gloriosas
+FT/j	Juan de Nova y Europa
+FT/t	Isla Tromelin
+FT/w	Islas Crozet
+FT/x	Islas Kerguelen
+FT/z	Islas Ámsterdam y San Pablo
+FW	Wallis y Futuna
+FY	Guayana Francesa
+G	Inglaterra
+GD	Isla de Man
+GI	Irlanda del Norte
+GJ	Jersey
+GM	Escocia
+GU	Guernsey
+GW	Gales
+H4	Islas Salomón
+H40	Provincia de Temotu
+HA	Hungría
+HB	Suiza
+HB0	Liechtenstein
+HC	Ecuador
+HC8	Islas Galápagos
+HH	Haití
+HI	República Dominicana
+HK	Colombia
+HK0/a	San Andrés y Providencia
+HK0/m	Isla de Malpelo
+HL	Corea del Sur
+HP	Panamá
+HR	Honduras
+HS	Tailandia
+HV	Ciudad del Vaticano
+HZ	Arabia Saudí
+I	Italia
+IS	Cerdeña
+J2	Yibuti
+J3	Granada
+J5	Guinea-Bisáu
+J6	Santa Lucía
+J7	Dominica
+J8	San Vicente
+JA	Japón
+JD/m	Minami Torishima
+JD/o	Islas Ogasawara
+JT	Mongolia
+JW	Svalbard
+JX	Jan Mayen
+JY	Jordania
+K	Estados Unidos
+KG4	Bahía de Guantánamo
+KH0	Islas Marianas del Norte
+KH1	Islas Baker y Howland
+KH2	Guam
+KH3	Isla Johnston
+KH4	Islas Midway
+KH5	Islas Palmyra y Jarvis
+KH6	Hawái
+KH7K	Isla Kure
+KH8	Samoa Americana
+KH8/s	Isla Swains
+KH9	Isla Wake
+KL	Alaska
+KP1	Isla de Navaza
+KP2	Islas Vírgenes de EE. UU.
+KP4	Puerto Rico
+KP5	Isla Desecheo
+LA	Noruega
+LU	Argentina
+LX	Luxemburgo
+LY	Lituania
+LZ	Bulgaria
+OA	Perú
+OD	Líbano
+OE	Austria
+OH	Finlandia
+OH0	Islas Åland
+OJ0	Arrecife Market
+OK	Chequia
+OM	Eslovaquia
+ON	Bélgica
+OX	Groenlandia
+OY	Islas Feroe
+OZ	Dinamarca
+P2	Papúa Nueva Guinea
+P4	Aruba
+P5	Corea del Norte
+PA	Países Bajos
+PJ2	Curazao
+PJ4	Bonaire
+PJ5	Saba y San Eustaquio
+PJ7	Sint Maarten
+PY	Brasil
+PY0F	Fernando de Noronha
+PY0S	San Pedro y San Pablo
+PY0T	Trinidad y Martín Vaz
+PZ	Surinam
+R1FJ	Tierra de Francisco José
+S0	Sáhara Occidental
+S2	Bangladés
+S5	Eslovenia
+S7	Seychelles
+S9	Santo Tomé y Príncipe
+SM	Suecia
+SP	Polonia
+ST	Sudán
+SU	Egipto
+SV	Grecia
+SV/a	Monte Athos
+SV5	Dodecaneso
+SV9	Creta
+T2	Tuvalu
+T30	Kiribati Occidental
+T31	Kiribati Central
+T32	Kiribati Oriental
+T33	Isla Banaba
+T5	Somalia
+T7	San Marino
+T8	Palaos
+TA	Turquía
+TF	Islandia
+TG	Guatemala
+TI	Costa Rica
+TI9	Isla del Coco
+TJ	Camerún
+TK	Córcega
+TL	República Centroafricana
+TN	República del Congo
+TR	Gabón
+TT	Chad
+TU	Costa de Marfil
+TY	Benín
+TZ	Malí
+UA	Rusia europea
+UA2	Kaliningrado
+UA9	Rusia asiática
+UK	Uzbekistán
+UN	Kazajistán
+UR	Ucrania
+V2	Antigua y Barbuda
+V3	Belice
+V4	San Cristóbal y Nieves
+V5	Namibia
+V6	Micronesia
+V7	Islas Marshall
+V8	Brunéi
+VE	Canadá
+VK	Australia
+VK0H	Isla Heard
+VK0M	Isla Macquarie
+VK9C	Islas Cocos (Keeling)
+VK9L	Isla Lord Howe
+VK9M	Arrecife Mellish
+VK9N	Isla Norfolk
+VK9W	Isla Willis
+VK9X	Isla de Navidad
+VP2E	Anguila
+VP2M	Montserrat
+VP2V	Islas Vírgenes Británicas
+VP5	Islas Turcas y Caicos
+VP6	Islas Pitcairn
+VP6/d	Isla Ducie
+VP8	Islas Malvinas
+VP8/g	Isla Georgia del Sur
+VP8/h	Islas Shetland del Sur
+VP8/o	Islas Orcadas del Sur
+VP8/s	Islas Sandwich del Sur
+VP9	Bermudas
+VQ9	Archipiélago de Chagos
+VR	Hong Kong
+VU	India
+VU4	Islas Andamán y Nicobar
+VU7	Islas Laquedivas
+XE	México
+XF4	Islas Revillagigedo
+XT	Burkina Faso
+XU	Camboya
+XW	Laos
+XX9	Macao
+XZ	Birmania
+YA	Afganistán
+YB	Indonesia
+YI	Irak
+YJ	Vanuatu
+YK	Siria
+YL	Letonia
+YN	Nicaragua
+YO	Rumanía
+YS	El Salvador
+YU	Serbia
+YV	Venezuela
+YV0	Isla de Aves
+Z2	Zimbabue
+Z3	Macedonia del Norte
+Z6	Kosovo
+Z8	Sudán del Sur
+ZA	Albania
+ZB	Gibraltar
+ZC4	Bases británicas en Chipre
+ZD7	Santa Elena
+ZD8	Isla Ascensión
+ZD9	Tristán de Acuña y Gough
+ZF	Islas Caimán
+ZK3	Tokelau
+ZL	Nueva Zelanda
+ZL7	Islas Chatham
+ZL8	Islas Kermadec
+ZL9	Islas subantárticas de N. Z.
+ZP	Paraguay
+ZS	Sudáfrica
+ZS8	Islas Príncipe Eduardo y Marion

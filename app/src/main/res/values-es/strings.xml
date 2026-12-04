@@ -31,4 +31,5 @@
     <string name="about_text">Cliente no oficial de la Reverse Beacon Network, sin relación con ella.\n\nSoftware libre bajo la GNU GPL v3, sin garantía. Reescritura de ReverseBeaconClient, de Camil Staps.\n\nFichero de países de Jim Reisert, AD1C (country-files.com).</string>
     <string name="source_code">Código fuente y licencia</string>
     <string name="privacy_policy">Política de privacidad</string>
+    <string name="entity_names_asset">entity_names_es.txt</string>
 </resources>

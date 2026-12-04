@@ -32,4 +32,6 @@
     <string name="about_text">Unofficial client for the Reverse Beacon Network. Not affiliated with it.\n\nFree software under the GNU GPL v3, without any warranty. Rewrite of ReverseBeaconClient by Camil Staps.\n\nCountry file by Jim Reisert, AD1C (country-files.com).</string>
     <string name="source_code">Source code and license</string>
     <string name="privacy_policy">Privacy policy</string>
+    <!-- Asset with translated DXCC entity names; empty keeps the English ones from cty.dat. -->
+    <string name="entity_names_asset"></string>
 </resources>
