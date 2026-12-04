@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="callsign">Tu indicativo</string>
+    <string name="callsign_help">La Reverse Beacon Network lo pide al conectar.</string>
+    <string name="save">Guardar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="settings">Ajustes</string>
+    <string name="filters">Filtros</string>
+    <string name="feeds">Fuentes</string>
+    <string name="feed_cw">CW y RTTY</string>
+    <string name="feed_digital">Digital (FT8/FT4)</string>
+    <string name="bands">Bandas</string>
+    <string name="modes">Modos</string>
+    <string name="dx_continent">Continente de la estación escuchada</string>
+    <string name="spotter_continent">Continente del skimmer</string>
+    <string name="connected">Conectado</string>
+    <string name="connecting">Conectando…</string>
+    <string name="disconnected">Desconectado: %1$s</string>
+    <string name="waiting">Esperando spots…</string>
+    <string name="unrecognized">Líneas no reconocidas: %1$d</string>
+    <string name="copy">Copiar la última</string>
+    <string name="done">Hecho</string>
+    <string name="no_cty">Falta cty.dat: no hay países ni filtros por continente.</string>
+    <string name="open_qrz">Ver en QRZ.com</string>
+    <plurals name="spotters">
+        <item quantity="one">%1$d skimmer</item>
+        <item quantity="other">%1$d skimmers</item>
+    </plurals>
+    <string name="cw_speed">Velocidad CW: %1$d–%2$s WPM</string>
+</resources>

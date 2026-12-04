@@ -1,16 +1,26 @@
-# ReverseBeaconClient
-Reverse Beacon Network client for Android
+# RBN Client
 
-<a href='https://play.google.com/store/apps/details?id=nl.camilstaps.rbn'><img alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/images/generic/en_badge_web_generic.png' width="200"/></a>  
-<sup>(Google Play and the Google Play logo are trademarks of Google LLC.)</sup>
+Android client for the [Reverse Beacon Network](https://www.reversebeacon.net/).
+A rewrite in Kotlin and Jetpack Compose of
+[ReverseBeaconClient](https://github.com/camilstaps/ReverseBeaconClient) by Camil Staps.
 
-This project is in **maintenance mode**. Reported bugs will be looked at, but
-feature requests will not be implemented (although pull requests are
-considered). If you want to help maintaining this project, let me know.
+## Layout
 
-## Acknowledgments
+- `core`: plain Kotlin (parser, connection, filters, country lookup) with unit tests.
+- `app`: Android UI.
 
-- Callsign resolution is done with country files by
-  [Jim Reisert AD1C](http://www.country-files.com/).
-- Flag icons come from
-  [maxyz/iso-country-flags-svg-collection](https://github.com/maxyz/iso-country-flags-svg-collection)
+## Build
+
+    ./gradlew :core:test :app:assembleDebug
+
+GitHub Actions builds a debug APK on every push.
+
+## Country data
+
+`app/src/main/assets/cty.dat` is the country file by Jim Reisert, AD1C, from
+[country-files.com](https://www.country-files.com/) (version 20261130). Replace it
+with a newer download to update it.
+
+## License
+
+GPLv3. `itu_iso_mapping.txt` comes from the original project.
