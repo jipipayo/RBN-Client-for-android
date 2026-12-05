@@ -142,6 +142,22 @@ class GroupAndFilterTest {
         assertTrue(!StationMatch.startsWith("K1TTT", "TTT"))
     }
 
+    @Test fun suspectsCutOffCallsigns() {
+        fun heard(dx: String, vararg spotters: String) = spotters.map { a.copy(dx = dx, spotter = it) }
+        fun hint(spots: List<Spot>) = SpotGrouper.group(spots).let { groups ->
+            SpotGrouper.completionOf(groups.single { it.dx == "KA2D" }, groups)
+        }
+        val short = heard("KA2D", "K1TTT")
+        val long = heard("KA2DDX", "W1AW", "W3LPL", "K3LR")
+        assertEquals("KA2DDX", hint(short + long))
+        // Too few reports of the longer call, or several of the shorter one.
+        assertEquals(null, hint(short + long.take(2)))
+        assertEquals(null, hint(heard("KA2D", "K1TTT", "VE3EID") + long))
+        // Another frequency, or a portable suffix.
+        assertEquals(null, hint(short + long.map { it.copy(frequencyKhz = it.frequencyKhz + 1) }))
+        assertEquals(null, hint(short + long.map { it.copy(dx = "KA2D/P") }))
+    }
+
     @Test fun filters() {
         assertTrue(SpotFilter().matches(a) { null })
         assertTrue(!SpotFilter(hiddenBands = setOf(Band.B20)).matches(a) { null })

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -44,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -142,7 +144,12 @@ fun SpotsScreen(
 }
 
 @Composable
+private fun DoubtfulCall(probably: String) =
+    Text(stringResource(R.string.doubtful_call, probably), color = MaterialTheme.colorScheme.error)
+
+@Composable
 private fun StationBar(ownOnly: Boolean, search: String, toggleOwn: () -> Unit, onSearch: (String) -> Unit) {
+    val focus = LocalFocusManager.current
     LayoutRow(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -159,6 +166,8 @@ private fun StationBar(ownOnly: Boolean, search: String, toggleOwn: () -> Unit, 
                 autoCorrectEnabled = false,
                 imeAction = ImeAction.Search,
             ),
+            // The list filters while typing; the key only has to get the keyboard out of the way.
+            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
             trailingIcon = if (search.isEmpty()) null else {
                 { TextButton(onClick = { onSearch("") }) { Text("✕") } }
             },
@@ -217,12 +226,15 @@ private fun Spots(
                 headlineContent = { Text(listOfNotNull(row.flag, g.dx).joinToString(" ")) },
                 supportingContent = {
                     val speed = g.spots.last().let { s -> s.speed?.let { "$it ${s.speedUnit}" } }
-                    Text(
-                        listOfNotNull(
-                            row.entity?.name, g.mode, "${g.bestSnrDb} dB", speed,
-                            pluralStringResource(R.plurals.spotters, g.spotterCount, g.spotterCount),
-                        ).joinToString(" · ")
-                    )
+                    Column {
+                        Text(
+                            listOfNotNull(
+                                row.entity?.name, g.mode, "${g.bestSnrDb} dB", speed,
+                                pluralStringResource(R.plurals.spotters, g.spotterCount, g.spotterCount),
+                            ).joinToString(" · ")
+                        )
+                        row.probably?.let { DoubtfulCall(it) }
+                    }
                 },
                 trailingContent = {
                     Text(String.format(Locale.US, "%.1f\n%s", g.frequencyKhz, UTC.format(g.lastTime)))
@@ -255,6 +267,7 @@ private fun SpotDetails(
                         listOfNotNull(row.flag, g.dx).joinToString(" "),
                         style = MaterialTheme.typography.headlineMedium,
                     )
+                    row.probably?.let { DoubtfulCall(it) }
                     row.entity?.let { Text("${it.name} · ${it.continent}") }
                     Text(
                         listOfNotNull(

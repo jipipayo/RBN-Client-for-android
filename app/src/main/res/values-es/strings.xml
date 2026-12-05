@@ -52,4 +52,5 @@
     <string name="own_help">Reportes de %1$s, sin aplicar los filtros</string>
     <string name="own_waiting">Todavía no hay reportes de %1$s. Solo se ven los que llegan con la app en pantalla.</string>
     <string name="search_waiting">Todavía no hay nada que coincida con la búsqueda y los filtros.</string>
+    <string name="doubtful_call">¿Indicativo incompleto? Quizá %1$s</string>
 </resources>

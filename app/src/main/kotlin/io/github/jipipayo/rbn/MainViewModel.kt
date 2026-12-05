@@ -37,7 +37,13 @@ private const val OWN_BUFFER_SIZE = 1000
 private const val MAX_ROWS = 200
 private const val REFRESH_MILLIS = 700L
 
-data class Row(val group: SpotGroup, val entity: Entity?, val flag: String?)
+data class Row(
+    val group: SpotGroup,
+    val entity: Entity?,
+    val flag: String?,
+    /** Longer callsign this one is probably a cut-off copy of. */
+    val probably: String? = null,
+)
 
 data class Country(val entity: Entity, val flag: String?)
 
@@ -198,9 +204,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val newWhilePaused = if (frozen == null) 0 else {
             live.count { it.number > frozen.lastNumber && matches(it.spot) }
         }
-        val rows = SpotGrouper.group(visible).take(MAX_ROWS).map { group ->
+        val groups = SpotGrouper.group(visible)
+        val rows = groups.take(MAX_ROWS).map { group ->
             val entity = db.cty?.lookup(group.dx)
-            Row(group, entity, entity?.let { db.flags?.emoji(it) })
+            Row(group, entity, entity?.let { db.flags?.emoji(it) }, SpotGrouper.completionOf(group, groups))
         }
         return UiState(
             loaded = true,

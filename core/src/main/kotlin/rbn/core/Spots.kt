@@ -59,6 +59,8 @@ object StationMatch {
 
 object SpotGrouper {
     private const val MAX_KHZ_DIFFERENCE = 0.5
+    private const val MAX_KHZ_COPY_DIFFERENCE = 0.2
+    private const val MIN_SPOTTERS_TO_DOUBT = 3
     private val WINDOW: Duration = Duration.ofMinutes(3)
 
     /** [spots] in arrival order; the result has the most recently heard signal first. */
@@ -79,6 +81,25 @@ object SpotGrouper {
             val last = b.spots.last()
             SpotGroup(last.dx, last.mode, last.frequencyKhz, last.time, b.spots)
         }
+    }
+
+    /**
+     * The callsign [group] is probably a cut-off copy of: a signal heard by a single spotter, when
+     * several others report a longer callsign starting the same way on that frequency and at that time.
+     * It is only a hint, as both stations may be real.
+     */
+    fun completionOf(group: SpotGroup, all: List<SpotGroup>): String? {
+        if (group.spotterCount != 1) return null
+        return all.filter {
+            it.mode == group.mode &&
+                it.spotterCount >= MIN_SPOTTERS_TO_DOUBT &&
+                it.dx.length > group.dx.length &&
+                it.dx.startsWith(group.dx) &&
+                // CALL and CALL/P are the same operator, not a copying mistake.
+                it.dx[group.dx.length] != '/' &&
+                abs(it.frequencyKhz - group.frequencyKhz) <= MAX_KHZ_COPY_DIFFERENCE &&
+                Duration.between(it.lastTime, group.lastTime).abs() <= WINDOW
+        }.maxByOrNull { it.spotterCount }?.dx
     }
 
     private class Building {

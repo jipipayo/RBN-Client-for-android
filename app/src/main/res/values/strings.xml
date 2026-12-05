@@ -54,4 +54,5 @@
     <string name="own_help">Reports of %1$s, ignoring the filters</string>
     <string name="own_waiting">No reports of %1$s yet. Only those arriving while the app is on screen are seen.</string>
     <string name="search_waiting">Nothing matches the search and the filters yet.</string>
+    <string name="doubtful_call">Incomplete callsign? Maybe %1$s</string>
 </resources>
