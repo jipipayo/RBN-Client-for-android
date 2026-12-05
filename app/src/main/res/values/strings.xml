@@ -31,6 +31,13 @@
         <item quantity="one">Showing only %1$d chosen receiver</item>
         <item quantity="other">Showing only %1$d chosen receivers</item>
     </plurals>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="listen_only">Listen to this receiver only</string>
+    <plurals name="paused">
+        <item quantity="one">Paused · %1$d new report</item>
+        <item quantity="other">Paused · %1$d new reports</item>
+    </plurals>
     <plurals name="spotters">
         <item quantity="one">%1$d skimmer</item>
         <item quantity="other">%1$d skimmers</item>

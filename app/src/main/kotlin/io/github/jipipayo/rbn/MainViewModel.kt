@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import rbn.core.Callsigns
 import rbn.core.CtyDatabase
 import rbn.core.Entity
@@ -51,7 +52,13 @@ data class UiState(
     val unrecognizedCount: Int = 0,
     val lastUnrecognized: String? = null,
     val hasCountries: Boolean = true,
+    val paused: Boolean = false,
+    /** Reports matching the filters that arrived since the list was paused. */
+    val newWhilePaused: Int = 0,
 )
+
+/** The reports on screen when the list was paused, and how many had been received by then. */
+private class Pause(val spots: List<Spot>, val receivedAt: Long)
 
 private class Countries(val cty: CtyDatabase?, val flags: Flags?)
 
@@ -64,6 +71,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val spots = ArrayDeque<Spot>()
     private val status = mutableMapOf<Feed, RbnEvent>()
     private val heardSpotters = mutableSetOf<String>()
+    private var received = 0L
+    private var shownAt = 0L
+    private var pause: Pause? = null
+    private val refresh = Channel<Unit>(Channel.CONFLATED)
     private var unrecognizedCount = 0
     private var lastUnrecognized: String? = null
 
@@ -84,13 +95,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         launch { store.settings.collect { settings = it } }
         while (true) {
             send(lock.withLock { snapshot(settings, db) })
-            delay(REFRESH_MILLIS)
+            withTimeoutOrNull(REFRESH_MILLIS) { refresh.receive() }
         }
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
 
     fun update(transform: (Settings) -> Settings) {
         viewModelScope.launch { store.update(transform) }
+    }
+
+    /** Freezes or releases the list. Reports keep arriving meanwhile. */
+    fun setPaused(paused: Boolean) {
+        viewModelScope.launch {
+            lock.withLock {
+                pause = if (!paused) {
+                    null
+                } else {
+                    // Freeze what is on screen, not what arrived since the last refresh.
+                    val unseen = (received - shownAt).toInt().coerceAtMost(spots.size)
+                    pause ?: Pause(spots.take(spots.size - unseen), shownAt)
+                }
+            }
+            refresh.trySend(Unit)
+        }
     }
 
     fun country(callsign: String): Country? {
@@ -113,6 +140,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         when (event) {
             is RbnEvent.Received -> {
                 spots.addLast(event.spot)
+                received++
                 heardSpotters.add(event.spot.spotter)
                 if (spots.size > BUFFER_SIZE) spots.removeFirst()
             }
@@ -125,8 +153,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun snapshot(settings: Settings, db: Countries): UiState {
-        val visible = spots.filter { spot ->
-            settings.filter.matches(spot) { call -> db.cty?.lookup(call)?.continent }
+        fun matches(spot: Spot) = settings.filter.matches(spot) { call -> db.cty?.lookup(call)?.continent }
+        val frozen = pause
+        if (frozen == null) shownAt = received
+        val visible = (frozen?.spots ?: spots).filter(::matches)
+        val newWhilePaused = if (frozen == null) 0 else {
+            spots.takeLast((received - frozen.receivedAt).toInt().coerceAtMost(spots.size)).count(::matches)
         }
         val rows = SpotGrouper.group(visible).take(MAX_ROWS).map { group ->
             val entity = db.cty?.lookup(group.dx)
@@ -144,6 +176,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             unrecognizedCount = unrecognizedCount,
             lastUnrecognized = lastUnrecognized,
             hasCountries = db.cty != null,
+            paused = frozen != null,
+            newWhilePaused = newWhilePaused,
         )
     }
 

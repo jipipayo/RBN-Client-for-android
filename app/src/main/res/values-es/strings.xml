@@ -30,6 +30,13 @@
         <item quantity="one">Mostrando solo %1$d receptor elegido</item>
         <item quantity="other">Mostrando solo %1$d receptores elegidos</item>
     </plurals>
+    <string name="pause">Pausa</string>
+    <string name="resume">Seguir</string>
+    <string name="listen_only">Escuchar solo este receptor</string>
+    <plurals name="paused">
+        <item quantity="one">En pausa · %1$d reporte nuevo</item>
+        <item quantity="other">En pausa · %1$d reportes nuevos</item>
+    </plurals>
     <plurals name="spotters">
         <item quantity="one">%1$d receptor</item>
         <item quantity="other">%1$d receptores</item>

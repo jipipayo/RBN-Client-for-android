@@ -53,6 +53,7 @@ import rbn.core.Band
 import rbn.core.Callsigns
 import rbn.core.Feed
 import rbn.core.RbnEvent
+import rbn.core.Spot
 
 private val MODES = listOf("CW", "RTTY", "FT8", "FT4", "PSK31", "PSK63", "PSK125")
 private val CONTINENTS = listOf("EU", "NA", "SA", "AF", "AS", "OC")
@@ -66,6 +67,7 @@ fun SpotsScreen(
     state: UiState,
     country: (String) -> Country?,
     update: ((Settings) -> Settings) -> Unit,
+    setPaused: (Boolean) -> Unit,
 ) {
     var selected by remember { mutableStateOf<Row?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -76,6 +78,11 @@ fun SpotsScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
+                    if (!showFilters) {
+                        TextButton(onClick = { setPaused(!state.paused) }) {
+                            Text(stringResource(if (state.paused) R.string.resume else R.string.pause))
+                        }
+                    }
                     TextButton(onClick = { showFilters = !showFilters }) {
                         Text(stringResource(if (showFilters) R.string.done else R.string.filters))
                     }
@@ -85,7 +92,7 @@ fun SpotsScreen(
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (showFilters) Filters(state, update) else Spots(state) { selected = it }
+            if (showFilters) Filters(state, update) else Spots(state, update) { selected = it }
         }
     }
 
@@ -93,7 +100,12 @@ fun SpotsScreen(
         // Follow the signal while new reports arrive; keep the last data if it leaves the list.
         val current = state.rows.firstOrNull { it.isSameSignal(previous) } ?: previous
         SideEffect { if (selected != null) selected = current }
-        SpotDetails(current, country) { selected = null }
+        val listenOnly: (String) -> Unit = { spotter ->
+            update { s -> s.copy(filter = s.filter.copy(onlySpotters = setOf(spotter))) }
+            setPaused(false)
+            selected = null
+        }
+        SpotDetails(current, country, listenOnly) { selected = null }
     }
 
     val needsCallsign = state.loaded && !Callsigns.isValid(state.settings.callsign)
@@ -103,7 +115,11 @@ fun SpotsScreen(
 }
 
 @Composable
-private fun Spots(state: UiState, onSelect: (Row) -> Unit) {
+private fun Spots(
+    state: UiState,
+    update: ((Settings) -> Settings) -> Unit,
+    onSelect: (Row) -> Unit,
+) {
     val context = LocalContext.current
     state.status.forEach { (feed, event) ->
         val text = when (event) {
@@ -116,7 +132,15 @@ private fun Spots(state: UiState, onSelect: (Row) -> Unit) {
     }
     if (state.loaded && !state.hasCountries) Small(stringResource(R.string.no_cty))
     val chosen = state.settings.filter.onlySpotters.size
-    if (chosen > 0) Small(pluralStringResource(R.plurals.only_spotters, chosen, chosen))
+    if (chosen > 0) {
+        Small(pluralStringResource(R.plurals.only_spotters, chosen, chosen))
+        TextButton(onClick = { update { s -> s.copy(filter = s.filter.copy(onlySpotters = emptySet())) } }) {
+            Text(stringResource(R.string.clear_spotters))
+        }
+    }
+    if (state.paused) {
+        Small(pluralStringResource(R.plurals.paused, state.newWhilePaused, state.newWhilePaused))
+    }
     state.lastUnrecognized?.let { line ->
         Small(stringResource(R.string.unrecognized, state.unrecognizedCount))
         TextButton(onClick = { copy(context, line) }) { Text(stringResource(R.string.copy)) }
@@ -148,9 +172,16 @@ private fun Spots(state: UiState, onSelect: (Row) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun SpotDetails(row: Row, country: (String) -> Country?, close: () -> Unit) {
+private fun SpotDetails(
+    row: Row,
+    country: (String) -> Country?,
+    listenOnly: (String) -> Unit,
+    close: () -> Unit,
+) {
+    // The receiver report whose actions are unfolded.
+    var open by remember { mutableStateOf<Spot?>(null) }
     val uriHandler = LocalUriHandler.current
     val g = row.group
     val speeds = g.spots.mapNotNull { it.speed }
@@ -192,6 +223,7 @@ private fun SpotDetails(row: Row, country: (String) -> Country?, close: () -> Un
             items(g.spots.asReversed()) { spot ->
                 val from = country(spot.spotter)
                 ListItem(
+                    modifier = Modifier.clickable { open = if (open == spot) null else spot },
                     headlineContent = { Text(listOfNotNull(from?.flag, spot.spotter).joinToString(" ")) },
                     supportingContent = {
                         Text(
@@ -206,6 +238,18 @@ private fun SpotDetails(row: Row, country: (String) -> Country?, close: () -> Un
                         Text(String.format(Locale.US, "%.1f\n%s", spot.frequencyKhz, UTC.format(spot.time)))
                     },
                 )
+                if (open == spot) {
+                    FlowRow(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                        // QRZ knows the station, not the numbered receiver (CALL-2).
+                        val station = spot.spotter.substringBefore('-')
+                        TextButton(onClick = { uriHandler.openUri("https://www.qrz.com/db/$station") }) {
+                            Text(stringResource(R.string.open_qrz))
+                        }
+                        TextButton(onClick = { listenOnly(spot.spotter) }) {
+                            Text(stringResource(R.string.listen_only))
+                        }
+                    }
+                }
                 HorizontalDivider()
             }
         }
