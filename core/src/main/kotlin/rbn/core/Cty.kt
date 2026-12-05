@@ -1,5 +1,7 @@
 package rbn.core
 
+import java.util.Locale
+
 data class Entity(val name: String, val continent: String, val primaryPrefix: String)
 
 /** Callsign to DXCC entity lookup, reading the standard cty.dat format by AD1C. */
@@ -26,7 +28,8 @@ class CtyDatabase private constructor(
         private val MODIFIERS = Regex("""\(\d+\)|\[\d+]|<[^>]*>|~[^~]*~""")
         private val CONTINENT = Regex("""\{([A-Z]{2})\}""")
 
-        fun parse(text: String): CtyDatabase {
+        /** [names] optionally replaces entity names, keyed by primary prefix. */
+        fun parse(text: String, names: Map<String, String> = emptyMap()): CtyDatabase {
             val prefixes = HashMap<String, Entity>()
             val exact = HashMap<String, Entity>()
             // Each record is "header: ...: prefix:  alias,alias,...;"
@@ -36,7 +39,8 @@ class CtyDatabase private constructor(
                 val primary = fields[7].trim()
                 // Entries marked with * only exist for the WAE contest list.
                 if (primary.startsWith("*")) continue
-                val entity = Entity(fields[0].trim(), fields[3].trim(), primary)
+                val name = names[primary] ?: fields[0].trim()
+                val entity = Entity(name, fields[3].trim(), primary)
                 for (raw in fields[8].split(',')) {
                     val continent = CONTINENT.find(raw)?.groupValues?.get(1)
                     var alias = raw.replace(CONTINENT, "").replace(MODIFIERS, "").trim()
@@ -54,6 +58,11 @@ class CtyDatabase private constructor(
         }
     }
 }
+
+/** Reads translated entity names from lines of "prefix<TAB>name". */
+fun parseEntityNames(text: String): Map<String, String> = text.lineSequence()
+    .mapNotNull { line -> line.split('\t').takeIf { it.size == 2 }?.let { it[0] to it[1].trim() } }
+    .toMap()
 
 /** Maps a primary prefix to a flag emoji, using lines of "prefix<TAB>ISO[;ISO]". */
 class Flags private constructor(private val iso: Map<String, String>) {
@@ -77,9 +86,14 @@ class Flags private constructor(private val iso: Map<String, String>) {
                 return codePoints(listOf(0x1F3F4) + tag.map { 0xE0000 + it.code } + 0xE007F)
             }
             val iso = if (code == "_united_nations") "UN" else code
-            if (iso.length != 2 || !iso.all { it in 'A'..'Z' }) return null
+            // The mapping also lists codes without a flag emoji, such as IB for the Balearics.
+            if (iso !in FLAG_CODES) return null
             return codePoints(iso.map { 0x1F1E6 + (it - 'A') })
         }
+
+        // ISO countries plus the other regions that have a standard flag emoji.
+        private val FLAG_CODES =
+            Locale.getISOCountries().toSet() + listOf("AC", "CP", "DG", "EA", "IC", "TA", "UN", "XK")
 
         private fun codePoints(points: List<Int>) =
             points.joinToString("") { String(Character.toChars(it)) }

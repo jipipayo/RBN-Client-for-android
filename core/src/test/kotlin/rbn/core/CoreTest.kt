@@ -91,6 +91,19 @@ class BundledDataTest {
         assertEquals("\uD83C\uDDEA\uD83C\uDDF8", flag("EA4ABC"))
         val black = "\uD83C\uDFF4"
         listOf("G4ABC", "GM3XYZ", "GW3XYZ").forEach { assertTrue(flag(it)!!.startsWith(black)) }
+        // The mapping lists "IB;ES" for the Balearics, and IB has no flag emoji.
+        assertEquals("\uD83C\uDDEA\uD83C\uDDF8", flag("EA6N"))
+        assertEquals("\uD83C\uDDEE\uD83C\uDDE8", flag("EA8ABC"))
+    }
+
+    @Test fun translatesEveryEntity() {
+        val names = parseEntityNames(asset("entity_names_es.txt"))
+        val primaries = asset("cty.dat").split(';').map { it.split(':') }
+            .filter { it.size >= 9 }.map { it[7].trim() }.filterNot { it.startsWith("*") }
+        assertEquals(emptyList<String>(), primaries.filterNot { it in names })
+        val cty = CtyDatabase.parse(asset("cty.dat"), names)
+        assertEquals("Islas Baleares", cty.lookup("EA6N")?.name)
+        assertEquals("Estados Unidos", cty.lookup("W3LPL")?.name)
     }
 }
 
@@ -110,6 +123,13 @@ class GroupAndFilterTest {
         assertTrue(SpotFilter().matches(a) { null })
         assertTrue(!SpotFilter(hiddenBands = setOf(Band.B20)).matches(a) { null })
         assertTrue(!SpotFilter(hiddenDxContinents = setOf("EU")).matches(a) { "EU" })
+    }
+
+    @Test fun filtersChosenSpotters() {
+        assertTrue(SpotFilter(onlySpotters = setOf(a.spotter, "K1TTT")).matches(a) { null })
+        assertTrue(!SpotFilter(onlySpotters = setOf("K1TTT")).matches(a) { null })
+        // The continent filter still applies to a chosen spotter.
+        assertTrue(!SpotFilter(onlySpotters = setOf(a.spotter), hiddenSpotterContinents = setOf("EU")).matches(a) { "EU" })
     }
 
     @Test fun filtersCwSpeed() {

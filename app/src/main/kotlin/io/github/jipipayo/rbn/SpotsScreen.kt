@@ -42,6 +42,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import java.text.Collator
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -51,10 +53,13 @@ import rbn.core.Band
 import rbn.core.Callsigns
 import rbn.core.Feed
 import rbn.core.RbnEvent
+import rbn.core.Spot
 
 private val MODES = listOf("CW", "RTTY", "FT8", "FT4", "PSK31", "PSK63", "PSK125")
 private val CONTINENTS = listOf("EU", "NA", "SA", "AF", "AS", "OC")
 private val UTC = DateTimeFormatter.ofPattern("HH:mm'Z'").withZone(ZoneOffset.UTC)
+private val UTC_DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneOffset.UTC)
+private val CLOCK = DateTimeFormatter.ofPattern("HH:mm")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,6 +67,7 @@ fun SpotsScreen(
     state: UiState,
     country: (String) -> Country?,
     update: ((Settings) -> Settings) -> Unit,
+    setPaused: (Boolean) -> Unit,
 ) {
     var selected by remember { mutableStateOf<Row?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
@@ -72,6 +78,11 @@ fun SpotsScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
+                    if (!showFilters) {
+                        TextButton(onClick = { setPaused(!state.paused) }) {
+                            Text(stringResource(if (state.paused) R.string.resume else R.string.pause))
+                        }
+                    }
                     TextButton(onClick = { showFilters = !showFilters }) {
                         Text(stringResource(if (showFilters) R.string.done else R.string.filters))
                     }
@@ -81,7 +92,7 @@ fun SpotsScreen(
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (showFilters) Filters(state, update) else Spots(state) { selected = it }
+            if (showFilters) Filters(state, update) else Spots(state, update) { selected = it }
         }
     }
 
@@ -89,7 +100,12 @@ fun SpotsScreen(
         // Follow the signal while new reports arrive; keep the last data if it leaves the list.
         val current = state.rows.firstOrNull { it.isSameSignal(previous) } ?: previous
         SideEffect { if (selected != null) selected = current }
-        SpotDetails(current, country) { selected = null }
+        val listenOnly: (String) -> Unit = { spotter ->
+            update { s -> s.copy(filter = s.filter.copy(onlySpotters = setOf(spotter))) }
+            setPaused(false)
+            selected = null
+        }
+        SpotDetails(current, country, listenOnly) { selected = null }
     }
 
     val needsCallsign = state.loaded && !Callsigns.isValid(state.settings.callsign)
@@ -99,7 +115,11 @@ fun SpotsScreen(
 }
 
 @Composable
-private fun Spots(state: UiState, onSelect: (Row) -> Unit) {
+private fun Spots(
+    state: UiState,
+    update: ((Settings) -> Settings) -> Unit,
+    onSelect: (Row) -> Unit,
+) {
     val context = LocalContext.current
     state.status.forEach { (feed, event) ->
         val text = when (event) {
@@ -111,6 +131,16 @@ private fun Spots(state: UiState, onSelect: (Row) -> Unit) {
         Small("${feedName(feed)}: $text")
     }
     if (state.loaded && !state.hasCountries) Small(stringResource(R.string.no_cty))
+    val chosen = state.settings.filter.onlySpotters.size
+    if (chosen > 0) {
+        Small(pluralStringResource(R.plurals.only_spotters, chosen, chosen))
+        TextButton(onClick = { update { s -> s.copy(filter = s.filter.copy(onlySpotters = emptySet())) } }) {
+            Text(stringResource(R.string.clear_spotters))
+        }
+    }
+    if (state.paused) {
+        Small(pluralStringResource(R.plurals.paused, state.newWhilePaused, state.newWhilePaused))
+    }
     state.lastUnrecognized?.let { line ->
         Small(stringResource(R.string.unrecognized, state.unrecognizedCount))
         TextButton(onClick = { copy(context, line) }) { Text(stringResource(R.string.copy)) }
@@ -142,9 +172,16 @@ private fun Spots(state: UiState, onSelect: (Row) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun SpotDetails(row: Row, country: (String) -> Country?, close: () -> Unit) {
+private fun SpotDetails(
+    row: Row,
+    country: (String) -> Country?,
+    listenOnly: (String) -> Unit,
+    close: () -> Unit,
+) {
+    // The receiver report whose actions are unfolded.
+    var open by remember { mutableStateOf<Spot?>(null) }
     val uriHandler = LocalUriHandler.current
     val g = row.group
     val speeds = g.spots.mapNotNull { it.speed }
@@ -166,6 +203,13 @@ private fun SpotDetails(row: Row, country: (String) -> Country?, close: () -> Un
                             g.spots.last().type.ifEmpty { null },
                         ).joinToString(" · ")
                     )
+                    Text(
+                        stringResource(
+                            R.string.last_heard,
+                            UTC_DATE_TIME.format(g.lastTime),
+                            CLOCK.format(g.lastTime.atZone(ZoneId.systemDefault())),
+                        )
+                    )
                     TextButton(onClick = { uriHandler.openUri("https://www.qrz.com/db/${g.dx}") }) {
                         Text(stringResource(R.string.open_qrz))
                     }
@@ -179,6 +223,7 @@ private fun SpotDetails(row: Row, country: (String) -> Country?, close: () -> Un
             items(g.spots.asReversed()) { spot ->
                 val from = country(spot.spotter)
                 ListItem(
+                    modifier = Modifier.clickable { open = if (open == spot) null else spot },
                     headlineContent = { Text(listOfNotNull(from?.flag, spot.spotter).joinToString(" ")) },
                     supportingContent = {
                         Text(
@@ -193,6 +238,18 @@ private fun SpotDetails(row: Row, country: (String) -> Country?, close: () -> Un
                         Text(String.format(Locale.US, "%.1f\n%s", spot.frequencyKhz, UTC.format(spot.time)))
                     },
                 )
+                if (open == spot) {
+                    FlowRow(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                        // QRZ knows the station, not the numbered receiver (CALL-2).
+                        val station = spot.spotter.substringBefore('-')
+                        TextButton(onClick = { uriHandler.openUri("https://www.qrz.com/db/$station") }) {
+                            Text(stringResource(R.string.open_qrz))
+                        }
+                        TextButton(onClick = { listenOnly(spot.spotter) }) {
+                            Text(stringResource(R.string.listen_only))
+                        }
+                    }
+                }
                 HorizontalDivider()
             }
         }
@@ -237,7 +294,51 @@ private fun Filters(state: UiState, update: ((Settings) -> Settings) -> Unit) {
                 }
             }
         }
+        SpotterChoice(state, update)
     }
+}
+
+/** Second level of the spotter continent filter: single receivers, grouped by country. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SpotterChoice(state: UiState, update: ((Settings) -> Settings) -> Unit) {
+    val filter = state.settings.filter
+    val chosen = filter.onlySpotters
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    fun choose(calls: Set<String>) = update { s -> s.copy(filter = s.filter.copy(onlySpotters = calls)) }
+
+    TextButton(onClick = { expanded = !expanded }) {
+        val title = stringResource(R.string.choose_spotters)
+        val count = if (chosen.isEmpty()) "" else " (${chosen.size})"
+        Text("$title$count ${if (expanded) "▲" else "▼"}")
+    }
+    if (chosen.isNotEmpty()) {
+        TextButton(onClick = { choose(emptySet()) }) { Text(stringResource(R.string.clear_spotters)) }
+    }
+    if (!expanded) return
+
+    Text(stringResource(R.string.choose_spotters_help), style = MaterialTheme.typography.bodySmall)
+    // Chosen receivers stay listed even if their continent is hidden, so they can be removed.
+    val listed = state.spotters.filter {
+        it.callsign in chosen || it.country?.entity?.continent !in filter.hiddenSpotterContinents
+    }
+    listed.groupBy { it.country?.entity?.name.orEmpty() }.toSortedMap(Collator.getInstance()::compare)
+        .forEach { (name, spotters) ->
+            Text(
+                listOfNotNull(spotters.first().country?.flag, name.ifEmpty { "?" }).joinToString(" "),
+                Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                spotters.forEach { spotter ->
+                    FilterChip(
+                        selected = spotter.callsign in chosen,
+                        onClick = { choose(chosen.toggle(spotter.callsign)) },
+                        label = { Text(spotter.callsign) },
+                    )
+                }
+            }
+        }
 }
 
 // The ends of the slider mean "no limit".
@@ -291,6 +392,7 @@ private fun SettingsDialog(
     close: () -> Unit,
 ) {
     var call by rememberSaveable { mutableStateOf(settings.callsign) }
+    var showAbout by rememberSaveable { mutableStateOf(false) }
     var cw by rememberSaveable { mutableStateOf(Feed.CW_RTTY in settings.feeds) }
     var digital by rememberSaveable { mutableStateOf(Feed.DIGITAL in settings.feeds) }
 
@@ -310,6 +412,7 @@ private fun SettingsDialog(
                     Text(stringResource(R.string.feeds), style = MaterialTheme.typography.titleSmall)
                     FilterChip(selected = cw, onClick = { cw = !cw }, label = { Text(feedName(Feed.CW_RTTY)) })
                     FilterChip(selected = digital, onClick = { digital = !digital }, label = { Text(feedName(Feed.DIGITAL)) })
+                    TextButton(onClick = { showAbout = true }) { Text(stringResource(R.string.about)) }
                 }
             }
         },
@@ -326,6 +429,28 @@ private fun SettingsDialog(
         dismissButton = if (canDismiss) {
             { TextButton(onClick = close) { Text(stringResource(R.string.cancel)) } }
         } else null,
+    )
+
+    if (showAbout) AboutDialog { showAbout = false }
+}
+
+private const val SOURCE_URL = "https://github.com/jipipayo/RBN-Client-for-android"
+private const val PRIVACY_URL = "$SOURCE_URL/blob/master/PRIVACY.md"
+
+@Composable
+private fun AboutDialog(close: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    AlertDialog(
+        onDismissRequest = close,
+        title = { Text(stringResource(R.string.app_name) + " " + BuildConfig.VERSION_NAME) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.about_text))
+                TextButton(onClick = { uriHandler.openUri(SOURCE_URL) }) { Text(stringResource(R.string.source_code)) }
+                TextButton(onClick = { uriHandler.openUri(PRIVACY_URL) }) { Text(stringResource(R.string.privacy_policy)) }
+            }
+        },
+        confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.done)) } },
     )
 }
 

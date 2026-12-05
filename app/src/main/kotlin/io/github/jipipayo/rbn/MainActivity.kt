@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
                 val state by viewModel.state.collectAsStateWithLifecycle()
-                SpotsScreen(state, viewModel::country, viewModel::update)
+                SpotsScreen(state, viewModel::country, viewModel::update, viewModel::setPaused)
             }
         }
     }

@@ -35,6 +35,7 @@ class SettingsStore(private val context: Context) {
             p[SPOTTER] = s.filter.hiddenSpotterContinents
             p[MIN_WPM] = s.filter.minWpm
             p[MAX_WPM] = s.filter.maxWpm
+            p[ONLY_SPOTTERS] = s.filter.onlySpotters
         }
     }
 
@@ -49,6 +50,7 @@ class SettingsStore(private val context: Context) {
             hiddenSpotterContinents = this[SPOTTER].orEmpty(),
             minWpm = this[MIN_WPM] ?: 0,
             maxWpm = this[MAX_WPM] ?: Int.MAX_VALUE,
+            onlySpotters = this[ONLY_SPOTTERS].orEmpty(),
         ),
     )
 
@@ -61,5 +63,6 @@ class SettingsStore(private val context: Context) {
         val SPOTTER = stringSetPreferencesKey("hidden_spotter_continents")
         val MIN_WPM = intPreferencesKey("min_wpm")
         val MAX_WPM = intPreferencesKey("max_wpm")
+        val ONLY_SPOTTERS = stringSetPreferencesKey("only_spotters")
     }
 }
