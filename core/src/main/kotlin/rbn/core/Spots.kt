@@ -35,6 +35,10 @@ data class SpotGroup(
 ) {
     val spotterCount: Int get() = spots.distinctBy { it.spotter }.size
     val bestSnrDb: Int get() = spots.maxOf { it.snrDb }
+
+    /** The latest report of each spotter, strongest first; equal strengths keep the newest first. */
+    val latestBySnr: List<Spot>
+        get() = spots.asReversed().distinctBy { it.spotter }.sortedByDescending { it.snrDb }
 }
 
 object SpotGrouper {

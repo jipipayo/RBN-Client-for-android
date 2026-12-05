@@ -119,6 +119,13 @@ class GroupAndFilterTest {
         assertEquals(30, groups[0].bestSnrDb)
     }
 
+    @Test fun listsSpottersByStrength() {
+        val strong = a.copy(spotter = "K1TTT", snrDb = a.snrDb + 20)
+        val newer = a.copy(snrDb = a.snrDb + 1)
+        val group = SpotGrouper.group(listOf(a, strong, newer)).single()
+        assertEquals(listOf(strong, newer), group.latestBySnr)
+    }
+
     @Test fun filters() {
         assertTrue(SpotFilter().matches(a) { null })
         assertTrue(!SpotFilter(hiddenBands = setOf(Band.B20)).matches(a) { null })

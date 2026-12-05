@@ -180,8 +180,8 @@ private fun SpotDetails(
     listenOnly: (String) -> Unit,
     close: () -> Unit,
 ) {
-    // The receiver report whose actions are unfolded.
-    var open by remember { mutableStateOf<Spot?>(null) }
+    // The receiver whose actions are unfolded.
+    var open by remember { mutableStateOf<String?>(null) }
     val uriHandler = LocalUriHandler.current
     val g = row.group
     val speeds = g.spots.mapNotNull { it.speed }
@@ -219,11 +219,11 @@ private fun SpotDetails(
                     )
                 }
             }
-            // Newest report first.
-            items(g.spots.asReversed()) { spot ->
+            // One row per receiver, strongest signal first.
+            items(g.latestBySnr, key = { it.spotter }) { spot ->
                 val from = country(spot.spotter)
                 ListItem(
-                    modifier = Modifier.clickable { open = if (open == spot) null else spot },
+                    modifier = Modifier.clickable { open = if (open == spot.spotter) null else spot.spotter },
                     headlineContent = { Text(listOfNotNull(from?.flag, spot.spotter).joinToString(" ")) },
                     supportingContent = {
                         Text(
@@ -238,7 +238,7 @@ private fun SpotDetails(
                         Text(String.format(Locale.US, "%.1f\n%s", spot.frequencyKhz, UTC.format(spot.time)))
                     },
                 )
-                if (open == spot) {
+                if (open == spot.spotter) {
                     FlowRow(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
                         // QRZ knows the station, not the numbered receiver (CALL-2).
                         val station = spot.spotter.substringBefore('-')
