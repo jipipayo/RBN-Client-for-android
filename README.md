@@ -1,4 +1,10 @@
+<p align="center">
+  <img src="docs/play/icon-512.png" alt="RBN Client logo: a turtle with a beret next to a radio" width="160">
+</p>
+
 # RBN Client
+
+**User guide / Guía de uso:** [wiki](https://github.com/jipipayo/RBN-Client-for-android/wiki) (Español · English)
 
 Android client for the [Reverse Beacon Network](https://www.reversebeacon.net/).
 A rewrite in Kotlin and Jetpack Compose of
