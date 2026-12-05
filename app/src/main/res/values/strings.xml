@@ -49,4 +49,9 @@
     <string name="privacy_policy">Privacy policy</string>
     <!-- Asset with translated DXCC entity names; empty keeps the English ones from cty.dat. -->
     <string name="entity_names_asset"></string>
+    <string name="search_station">Callsign or prefix</string>
+    <string name="who_hears_me">Who hears me?</string>
+    <string name="own_help">Reports of %1$s, ignoring the filters</string>
+    <string name="own_waiting">No reports of %1$s yet. Only those arriving while the app is on screen are seen.</string>
+    <string name="search_waiting">Nothing matches the search and the filters yet.</string>
 </resources>

@@ -8,18 +8,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row as LayoutRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -30,17 +33,22 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import java.text.Collator
 import java.time.ZoneId
@@ -55,6 +63,8 @@ import rbn.core.Feed
 import rbn.core.RbnEvent
 import rbn.core.Spot
 
+private val CHIP_TOUCH_HEIGHT = 40.dp
+private val CHIP_GAP = 4.dp
 private val MODES = listOf("CW", "RTTY", "FT8", "FT4", "PSK31", "PSK63", "PSK125")
 private val CONTINENTS = listOf("EU", "NA", "SA", "AF", "AS", "OC")
 private val UTC = DateTimeFormatter.ofPattern("HH:mm'Z'").withZone(ZoneOffset.UTC)
@@ -68,7 +78,11 @@ fun SpotsScreen(
     country: (String) -> Country?,
     update: ((Settings) -> Settings) -> Unit,
     setPaused: (Boolean) -> Unit,
+    setView: (ListView) -> Unit,
 ) {
+    var ownOnly by rememberSaveable { mutableStateOf(false) }
+    var search by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(ownOnly, search) { setView(ListView(ownOnly, search)) }
     var selected by remember { mutableStateOf<Row?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
@@ -92,7 +106,18 @@ fun SpotsScreen(
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (showFilters) Filters(state, update) else Spots(state, update) { selected = it }
+            if (showFilters) {
+                Filters(state, update)
+            } else {
+                // The two views exclude each other.
+                StationBar(
+                    ownOnly,
+                    search,
+                    toggleOwn = { ownOnly = !ownOnly; search = "" },
+                    onSearch = { search = it; ownOnly = false },
+                )
+                Spots(state, ownOnly, search, update) { selected = it }
+            }
         }
     }
 
@@ -103,6 +128,8 @@ fun SpotsScreen(
         val listenOnly: (String) -> Unit = { spotter ->
             update { s -> s.copy(filter = s.filter.copy(onlySpotters = setOf(spotter))) }
             setPaused(false)
+            // Otherwise the chosen receiver would have no effect, as this view ignores the filters.
+            ownOnly = false
             selected = null
         }
         SpotDetails(current, country, listenOnly) { selected = null }
@@ -115,8 +142,36 @@ fun SpotsScreen(
 }
 
 @Composable
+private fun StationBar(ownOnly: Boolean, search: String, toggleOwn: () -> Unit, onSearch: (String) -> Unit) {
+    LayoutRow(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OutlinedTextField(
+            value = search,
+            onValueChange = { onSearch(it.uppercase()) },
+            modifier = Modifier.weight(1f),
+            placeholder = { Text(stringResource(R.string.search_station), maxLines = 1) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Characters,
+                autoCorrectEnabled = false,
+                imeAction = ImeAction.Search,
+            ),
+            trailingIcon = if (search.isEmpty()) null else {
+                { TextButton(onClick = { onSearch("") }) { Text("✕") } }
+            },
+        )
+        FilterChip(selected = ownOnly, onClick = toggleOwn, label = { Text(stringResource(R.string.who_hears_me)) })
+    }
+}
+
+@Composable
 private fun Spots(
     state: UiState,
+    ownOnly: Boolean,
+    search: String,
     update: ((Settings) -> Settings) -> Unit,
     onSelect: (Row) -> Unit,
 ) {
@@ -132,7 +187,8 @@ private fun Spots(
     }
     if (state.loaded && !state.hasCountries) Small(stringResource(R.string.no_cty))
     val chosen = state.settings.filter.onlySpotters.size
-    if (chosen > 0) {
+    if (ownOnly) Small(stringResource(R.string.own_help, state.settings.callsign))
+    if (chosen > 0 && !ownOnly) {
         Small(pluralStringResource(R.plurals.only_spotters, chosen, chosen))
         TextButton(onClick = { update { s -> s.copy(filter = s.filter.copy(onlySpotters = emptySet())) } }) {
             Text(stringResource(R.string.clear_spotters))
@@ -146,7 +202,12 @@ private fun Spots(
         TextButton(onClick = { copy(context, line) }) { Text(stringResource(R.string.copy)) }
     }
     if (state.rows.isEmpty()) {
-        Text(stringResource(R.string.waiting), Modifier.padding(16.dp))
+        val empty = when {
+            ownOnly -> stringResource(R.string.own_waiting, state.settings.callsign)
+            search.isNotBlank() -> stringResource(R.string.search_waiting)
+            else -> stringResource(R.string.waiting)
+        }
+        Text(empty, Modifier.padding(16.dp))
     }
     LazyColumn(Modifier.fillMaxSize()) {
         items(state.rows) { row ->
@@ -271,8 +332,16 @@ private fun feedName(feed: Feed) = stringResource(
 
 @Composable
 private fun Filters(state: UiState, update: ((Settings) -> Settings) -> Unit) {
+    // Less empty space between the rows of chips, so more filters fit on the screen.
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides CHIP_TOUCH_HEIGHT) {
+        FilterList(state, update)
+    }
+}
+
+@Composable
+private fun FilterList(state: UiState, update: ((Settings) -> Settings) -> Unit) {
     val filter = state.settings.filter
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
         Chips(R.string.bands, Band.entries, { it.label }, filter.hiddenBands) { band ->
             update { s -> s.copy(filter = s.filter.copy(hiddenBands = s.filter.hiddenBands.toggle(band))) }
         }
@@ -329,7 +398,7 @@ private fun SpotterChoice(state: UiState, update: ((Settings) -> Settings) -> Un
                 Modifier.padding(top = 8.dp),
                 style = MaterialTheme.typography.titleSmall,
             )
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CHIP_GAP)) {
                 spotters.forEach { spotter ->
                     FilterChip(
                         selected = spotter.callsign in chosen,
@@ -369,7 +438,7 @@ private fun WpmRange(min: Int, max: Int, onChange: (Int, Int) -> Unit) {
                 if (range.endInclusive.roundToInt() == SLIDER_MAX_WPM) Int.MAX_VALUE else range.endInclusive.roundToInt(),
             )
         },
-        modifier = Modifier.padding(bottom = 12.dp),
+        modifier = Modifier.padding(bottom = 4.dp),
     )
 }
 
@@ -377,7 +446,7 @@ private fun WpmRange(min: Int, max: Int, onChange: (Int, Int) -> Unit) {
 @Composable
 private fun <T> Chips(title: Int, all: List<T>, label: (T) -> String, hidden: Set<T>, onToggle: (T) -> Unit) {
     Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
-    FlowRow(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(CHIP_GAP)) {
         all.forEach { item ->
             FilterChip(selected = item !in hidden, onClick = { onToggle(item) }, label = { Text(label(item)) })
         }

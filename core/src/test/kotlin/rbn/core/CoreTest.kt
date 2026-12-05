@@ -126,6 +126,22 @@ class GroupAndFilterTest {
         assertEquals(listOf(strong, newer), group.latestBySnr)
     }
 
+    @Test fun recognizesOwnStation() {
+        assertTrue(StationMatch.isStation("EA4ABC", "ea4abc"))
+        assertTrue(StationMatch.isStation("EA4ABC/P", "EA4ABC"))
+        assertTrue(StationMatch.isStation("F/EA4ABC", "EA4ABC/M"))
+        assertTrue(!StationMatch.isStation("EA4ABCD", "EA4ABC"))
+        assertTrue(!StationMatch.isStation("EA4ABC", ""))
+    }
+
+    @Test fun searchesByPrefix() {
+        assertTrue(StationMatch.startsWith("EA6XX", "ea6"))
+        assertTrue(StationMatch.startsWith("DL1ABC/EA6", "EA6"))
+        assertTrue(StationMatch.startsWith("EA6/DL1ABC", "EA6/DL"))
+        assertTrue(StationMatch.startsWith("K1TTT", " "))
+        assertTrue(!StationMatch.startsWith("K1TTT", "TTT"))
+    }
+
     @Test fun filters() {
         assertTrue(SpotFilter().matches(a) { null })
         assertTrue(!SpotFilter(hiddenBands = setOf(Band.B20)).matches(a) { null })

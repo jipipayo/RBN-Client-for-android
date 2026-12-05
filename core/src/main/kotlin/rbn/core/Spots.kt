@@ -41,6 +41,22 @@ data class SpotGroup(
         get() = spots.asReversed().distinctBy { it.spotter }.sortedByDescending { it.snrDb }
 }
 
+/** Station lookups on top of the filters. Portable calls (F/CALL, CALL/P) are split at the slashes. */
+object StationMatch {
+    /** True when [dx] is the station [call], whatever prefix or suffix either of them carries. */
+    fun isStation(dx: String, call: String): Boolean {
+        val base = call.trim().uppercase().split('/').maxByOrNull { it.length }.orEmpty()
+        return base.isNotEmpty() && dx.uppercase().split('/').any { it == base }
+    }
+
+    /** True when [dx], or one of its parts, starts with [query]. A blank query matches everything. */
+    fun startsWith(dx: String, query: String): Boolean {
+        val q = query.trim().uppercase()
+        val call = dx.uppercase()
+        return call.startsWith(q) || call.split('/').any { it.startsWith(q) }
+    }
+}
+
 object SpotGrouper {
     private const val MAX_KHZ_DIFFERENCE = 0.5
     private val WINDOW: Duration = Duration.ofMinutes(3)

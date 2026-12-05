@@ -18,6 +18,8 @@ Sigue en directo lo que escuchan los receptores automáticos (skimmers) de la Re
 • Reportes agrupados por estación, con señal, velocidad y número de receptores
 • Detalle de cada estación, con la hora, los receptores que la escuchan y enlace a QRZ.com
 • Filtros por banda, modo, velocidad de CW y continente
+• «¿Quién me oye?»: solo los reportes de tu indicativo
+• Búsqueda por indicativo o prefijo
 • País y bandera de cada indicativo
 • Sin anuncios ni rastreo
 
@@ -47,6 +49,8 @@ Follow live what the Reverse Beacon Network (RBN) skimmers are hearing.
 • Reports grouped by station, with signal, speed and number of skimmers
 • Station details, with the time, every skimmer that hears it and a QRZ.com link
 • Filters by band, mode, CW speed and continent
+• "Who hears me?": only the reports of your own callsign
+• Search by callsign or prefix
 • Country and flag for each callsign
 • No ads, no tracking
 

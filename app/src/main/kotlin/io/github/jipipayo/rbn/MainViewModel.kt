@@ -29,9 +29,11 @@ import rbn.core.RbnEvent
 import rbn.core.Spot
 import rbn.core.SpotGroup
 import rbn.core.SpotGrouper
+import rbn.core.StationMatch
 import rbn.core.parseEntityNames
 
 private const val BUFFER_SIZE = 5000
+private const val OWN_BUFFER_SIZE = 1000
 private const val MAX_ROWS = 200
 private const val REFRESH_MILLIS = 700L
 
@@ -41,6 +43,14 @@ data class Country(val entity: Entity, val flag: String?)
 
 /** A receiver that can be chosen in the filters. */
 data class Spotter(val callsign: String, val country: Country?)
+
+/** What the list shows on top of the saved filters; not stored between launches. */
+data class ListView(
+    /** Only reports of the user's own station, ignoring the filters. */
+    val ownOnly: Boolean = false,
+    /** Callsign or prefix of the heard station; narrows the filtered list. */
+    val search: String = "",
+)
 
 data class UiState(
     val loaded: Boolean = false,
@@ -57,8 +67,11 @@ data class UiState(
     val newWhilePaused: Int = 0,
 )
 
-/** The reports on screen when the list was paused, and how many had been received by then. */
-private class Pause(val spots: List<Spot>, val receivedAt: Long)
+/** A report and its position in the order of arrival. */
+private class Arrival(val number: Long, val spot: Spot)
+
+/** The reports on screen when the list was paused, and the number of the last one of them. */
+private class Pause(val spots: List<Arrival>, val own: List<Arrival>, val lastNumber: Long)
 
 private class Countries(val cty: CtyDatabase?, val flags: Flags?)
 
@@ -68,7 +81,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // Spots survive reconnects and the app going to the background.
     private val lock = Mutex()
-    private val spots = ArrayDeque<Spot>()
+    private val spots = ArrayDeque<Arrival>()
+    // Kept apart so the busy general traffic does not push the user's own reports out.
+    private val ownSpots = ArrayDeque<Arrival>()
+    private var view = ListView()
     private val status = mutableMapOf<Feed, RbnEvent>()
     private val heardSpotters = mutableSetOf<String>()
     private var received = 0L
@@ -112,10 +128,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     null
                 } else {
                     // Freeze what is on screen, not what arrived since the last refresh.
-                    val unseen = (received - shownAt).toInt().coerceAtMost(spots.size)
-                    pause ?: Pause(spots.take(spots.size - unseen), shownAt)
+                    pause ?: Pause(
+                        spots.filter { it.number <= shownAt },
+                        ownSpots.filter { it.number <= shownAt },
+                        shownAt,
+                    )
                 }
             }
+            refresh.trySend(Unit)
+        }
+    }
+
+    fun setView(view: ListView) {
+        viewModelScope.launch {
+            lock.withLock { this@MainViewModel.view = view }
             refresh.trySend(Unit)
         }
     }
@@ -131,16 +157,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (!Callsigns.isValid(call)) return@channelFlow
         feeds.forEach { feed ->
             launch {
-                RbnClient(call, feed.port).events().collect { event -> handle(feed, event) }
+                RbnClient(call, feed.port).events().collect { event -> handle(feed, call, event) }
             }
         }
     }
 
-    private suspend fun handle(feed: Feed, event: RbnEvent) = lock.withLock {
+    private suspend fun handle(feed: Feed, call: String, event: RbnEvent) = lock.withLock {
         when (event) {
             is RbnEvent.Received -> {
-                spots.addLast(event.spot)
-                received++
+                val arrival = Arrival(++received, event.spot)
+                spots.addLast(arrival)
+                if (StationMatch.isStation(event.spot.dx, call)) {
+                    ownSpots.addLast(arrival)
+                    if (ownSpots.size > OWN_BUFFER_SIZE) ownSpots.removeFirst()
+                }
                 heardSpotters.add(event.spot.spotter)
                 if (spots.size > BUFFER_SIZE) spots.removeFirst()
             }
@@ -153,12 +183,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun snapshot(settings: Settings, db: Countries): UiState {
-        fun matches(spot: Spot) = settings.filter.matches(spot) { call -> db.cty?.lookup(call)?.continent }
+        val ownOnly = view.ownOnly
+        fun matches(spot: Spot) = if (ownOnly) {
+            StationMatch.isStation(spot.dx, settings.callsign)
+        } else {
+            StationMatch.startsWith(spot.dx, view.search) &&
+                settings.filter.matches(spot) { call -> db.cty?.lookup(call)?.continent }
+        }
         val frozen = pause
         if (frozen == null) shownAt = received
-        val visible = (frozen?.spots ?: spots).filter(::matches)
+        val live = if (ownOnly) ownSpots else spots
+        val shown = if (frozen == null) live else if (ownOnly) frozen.own else frozen.spots
+        val visible = shown.map { it.spot }.filter(::matches)
         val newWhilePaused = if (frozen == null) 0 else {
-            spots.takeLast((received - frozen.receivedAt).toInt().coerceAtMost(spots.size)).count(::matches)
+            live.count { it.number > frozen.lastNumber && matches(it.spot) }
         }
         val rows = SpotGrouper.group(visible).take(MAX_ROWS).map { group ->
             val entity = db.cty?.lookup(group.dx)

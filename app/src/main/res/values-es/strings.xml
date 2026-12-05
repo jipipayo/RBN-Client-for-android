@@ -47,4 +47,9 @@
     <string name="source_code">Código fuente y licencia</string>
     <string name="privacy_policy">Política de privacidad</string>
     <string name="entity_names_asset">entity_names_es.txt</string>
+    <string name="search_station">Indicativo o prefijo</string>
+    <string name="who_hears_me">¿Quién me oye?</string>
+    <string name="own_help">Reportes de %1$s, sin aplicar los filtros</string>
+    <string name="own_waiting">Todavía no hay reportes de %1$s. Solo se ven los que llegan con la app en pantalla.</string>
+    <string name="search_waiting">Todavía no hay nada que coincida con la búsqueda y los filtros.</string>
 </resources>
