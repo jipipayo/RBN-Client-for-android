@@ -2,6 +2,22 @@
 
 Last updated / Última actualización: 2026-12-05. Developer / Desarrollador: jipipayo.
 
+## Español
+
+RBN Client es un cliente no oficial de la Reverse Beacon Network (RBN).
+
+- **Indicativo.** La aplicación pide tu indicativo de radioaficionado y lo envía al servidor de la RBN
+  (telnet.reversebeacon.net) para iniciar sesión. Esta conexión **no está cifrada**. Como en cualquier
+  conexión, el servidor ve además tu dirección IP. El tratamiento que haga la RBN de estos datos no depende de nosotros.
+- **Almacenamiento.** Tu indicativo y ajustes se guardan en tu dispositivo. Si tienes activada la copia
+  de seguridad de Android, pueden incluirse en la copia de tu cuenta de Google.
+- **El desarrollador no recoge datos.** No tiene ningún servidor ni recibe datos de la aplicación.
+  No hay anuncios, analítica ni rastreo.
+- **Enlaces externos.** Si tocas un enlace (por ejemplo QRZ.com), el navegador abre ese sitio, que tiene su propia política.
+- **Borrado.** Borra los datos de la aplicación o desinstálala. Las copias se gestionan en tu cuenta de Google.
+- **Contacto.** rbn-client.rocking950@passinbox.com o https://github.com/jipipayo/RBN-Client-for-android/issues
+
+
 ## English
 
 RBN Client is an unofficial client for the Reverse Beacon Network (RBN).
@@ -17,17 +33,3 @@ RBN Client is an unofficial client for the Reverse Beacon Network (RBN).
 - **Deletion.** Clear the app's storage or uninstall it. Backups are managed in your Google account.
 - **Contact.** rbn-client.rocking950@passinbox.com or https://github.com/jipipayo/RBN-Client-for-android/issues
 
-## Español
-
-RBN Client es un cliente no oficial de la Reverse Beacon Network (RBN).
-
-- **Indicativo.** La aplicación pide tu indicativo de radioaficionado y lo envía al servidor de la RBN
-  (telnet.reversebeacon.net) para iniciar sesión. Esta conexión **no está cifrada**. Como en cualquier
-  conexión, el servidor ve además tu dirección IP. El tratamiento que haga la RBN de estos datos no depende de nosotros.
-- **Almacenamiento.** Tu indicativo y ajustes se guardan en tu dispositivo. Si tienes activada la copia
-  de seguridad de Android, pueden incluirse en la copia de tu cuenta de Google.
-- **El desarrollador no recoge datos.** No tiene ningún servidor ni recibe datos de la aplicación.
-  No hay anuncios, analítica ni rastreo.
-- **Enlaces externos.** Si tocas un enlace (por ejemplo QRZ.com), el navegador abre ese sitio, que tiene su propia política.
-- **Borrado.** Borra los datos de la aplicación o desinstálala. Las copias se gestionan en tu cuenta de Google.
-- **Contacto.** rbn-client.rocking950@passinbox.com o https://github.com/jipipayo/RBN-Client-for-android/issues
