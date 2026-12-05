@@ -57,3 +57,7 @@ Unofficial app, not affiliated with the Reverse Beacon Network. Free software (G
 ### Notas de la versión
 
 First test release.
+
+## Contact / Contacto (Google Play)
+
+rbn-client.rocking950@passinbox.com

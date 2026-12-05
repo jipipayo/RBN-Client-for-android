@@ -1,6 +1,6 @@
 # Privacy policy / Política de privacidad: RBN Client
 
-Last updated / Última actualización: 2026-12-04. Developer / Desarrollador: jipipayo.
+Last updated / Última actualización: 2026-12-05. Developer / Desarrollador: jipipayo.
 
 ## English
 
@@ -15,7 +15,7 @@ RBN Client is an unofficial client for the Reverse Beacon Network (RBN).
   There are no ads, analytics or tracking.
 - **External links.** If you tap a link (for example QRZ.com), your browser opens that site, which has its own policy.
 - **Deletion.** Clear the app's storage or uninstall it. Backups are managed in your Google account.
-- **Contact.** https://github.com/jipipayo/RBN-Client-for-android/issues
+- **Contact.** rbn-client.rocking950@passinbox.com or https://github.com/jipipayo/RBN-Client-for-android/issues
 
 ## Español
 
@@ -30,4 +30,4 @@ RBN Client es un cliente no oficial de la Reverse Beacon Network (RBN).
   No hay anuncios, analítica ni rastreo.
 - **Enlaces externos.** Si tocas un enlace (por ejemplo QRZ.com), el navegador abre ese sitio, que tiene su propia política.
 - **Borrado.** Borra los datos de la aplicación o desinstálala. Las copias se gestionan en tu cuenta de Google.
-- **Contacto.** https://github.com/jipipayo/RBN-Client-for-android/issues
+- **Contacto.** rbn-client.rocking950@passinbox.com o https://github.com/jipipayo/RBN-Client-for-android/issues
