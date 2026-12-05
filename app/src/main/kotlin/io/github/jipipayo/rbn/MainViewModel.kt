@@ -1,6 +1,7 @@
 package io.github.jipipayo.rbn
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.IOException
@@ -26,13 +27,16 @@ import rbn.core.Feed
 import rbn.core.Flags
 import rbn.core.RbnClient
 import rbn.core.RbnEvent
+import rbn.core.RecentBuffer
 import rbn.core.Spot
 import rbn.core.SpotGroup
 import rbn.core.SpotGrouper
 import rbn.core.StationMatch
 import rbn.core.parseEntityNames
 
-private const val BUFFER_SIZE = 5000
+private const val KEEP_MILLIS = 20 * 60 * 1000L
+// Only a guard for memory, in case the traffic is far heavier than usual.
+private const val MAX_BUFFER_SIZE = 50_000
 private const val OWN_BUFFER_SIZE = 1000
 private const val MAX_ROWS = 200
 private const val REFRESH_MILLIS = 700L
@@ -87,7 +91,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // Spots survive reconnects and the app going to the background.
     private val lock = Mutex()
-    private val spots = ArrayDeque<Arrival>()
+    private val spots = RecentBuffer<Arrival>(KEEP_MILLIS, MAX_BUFFER_SIZE)
+    // The list is rebuilt all the time, mostly from the same callsigns. Guarded by [lock].
+    private val continents = HashMap<String, String?>()
     // Kept apart so the busy general traffic does not push the user's own reports out.
     private val ownSpots = ArrayDeque<Arrival>()
     private var view = ListView()
@@ -135,7 +141,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 } else {
                     // Freeze what is on screen, not what arrived since the last refresh.
                     pause ?: Pause(
-                        spots.filter { it.number <= shownAt },
+                        spots.items(now()).filter { it.number <= shownAt },
                         ownSpots.filter { it.number <= shownAt },
                         shownAt,
                     )
@@ -172,13 +178,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         when (event) {
             is RbnEvent.Received -> {
                 val arrival = Arrival(++received, event.spot)
-                spots.addLast(arrival)
+                spots.add(arrival, now())
                 if (StationMatch.isStation(event.spot.dx, call)) {
                     ownSpots.addLast(arrival)
                     if (ownSpots.size > OWN_BUFFER_SIZE) ownSpots.removeFirst()
                 }
                 heardSpotters.add(event.spot.spotter)
-                if (spots.size > BUFFER_SIZE) spots.removeFirst()
             }
             is RbnEvent.Unrecognized -> {
                 unrecognizedCount++
@@ -194,11 +199,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             StationMatch.isStation(spot.dx, settings.callsign)
         } else {
             StationMatch.startsWith(spot.dx, view.search) &&
-                settings.filter.matches(spot) { call -> db.cty?.lookup(call)?.continent }
+                settings.filter.matches(spot) { call -> continent(db, call) }
         }
         val frozen = pause
         if (frozen == null) shownAt = received
-        val live = if (ownOnly) ownSpots else spots
+        val live = if (ownOnly) ownSpots else spots.items(now())
         val shown = if (frozen == null) live else if (ownOnly) frozen.own else frozen.spots
         val visible = shown.map { it.spot }.filter(::matches)
         val newWhilePaused = if (frozen == null) 0 else {
@@ -225,6 +230,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             newWhilePaused = newWhilePaused,
         )
     }
+
+    private fun continent(db: Countries, call: String): String? {
+        if (call !in continents) continents[call] = db.cty?.lookup(call)?.continent
+        return continents[call]
+    }
+
+    // Counts time asleep too, and does not jump when the clock is changed.
+    private fun now() = SystemClock.elapsedRealtime()
 
     private fun loadCountries(): Countries {
         fun asset(name: String): String? = try {

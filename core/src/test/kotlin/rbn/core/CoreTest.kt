@@ -158,6 +158,17 @@ class GroupAndFilterTest {
         assertEquals(null, hint(short + long.map { it.copy(dx = "KA2D/P") }))
     }
 
+    @Test fun keepsRecentItems() {
+        val buffer = RecentBuffer<Int>(maxAgeMillis = 100, maxSize = 3)
+        buffer.add(1, 0)
+        buffer.add(2, 50)
+        assertEquals(listOf(1, 2), buffer.items(100))
+        assertEquals(listOf(2), buffer.items(101))
+        (3..5).forEach { buffer.add(it, 110) }
+        assertEquals(listOf(3, 4, 5), buffer.items(110))
+        assertEquals(emptyList<Int>(), buffer.items(211))
+    }
+
     @Test fun filters() {
         assertTrue(SpotFilter().matches(a) { null })
         assertTrue(!SpotFilter(hiddenBands = setOf(Band.B20)).matches(a) { null })

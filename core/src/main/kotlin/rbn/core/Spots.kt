@@ -92,13 +92,13 @@ object SpotGrouper {
         if (group.spotterCount != 1) return null
         return all.filter {
             it.mode == group.mode &&
-                it.spotterCount >= MIN_SPOTTERS_TO_DOUBT &&
                 it.dx.length > group.dx.length &&
                 it.dx.startsWith(group.dx) &&
                 // CALL and CALL/P are the same operator, not a copying mistake.
                 it.dx[group.dx.length] != '/' &&
                 abs(it.frequencyKhz - group.frequencyKhz) <= MAX_KHZ_COPY_DIFFERENCE &&
-                Duration.between(it.lastTime, group.lastTime).abs() <= WINDOW
+                Duration.between(it.lastTime, group.lastTime).abs() <= WINDOW &&
+                it.spotterCount >= MIN_SPOTTERS_TO_DOUBT
         }.maxByOrNull { it.spotterCount }?.dx
     }
 
