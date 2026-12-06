@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.IOException
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -25,6 +26,12 @@ import rbn.core.CtyDatabase
 import rbn.core.Entity
 import rbn.core.Feed
 import rbn.core.Flags
+import rbn.core.Geo
+import rbn.core.LatLon
+import rbn.core.Maidenhead
+import rbn.core.Near
+import rbn.core.NearbySpotters
+import rbn.core.NodeLocations
 import rbn.core.RbnClient
 import rbn.core.RbnEvent
 import rbn.core.RecentBuffer
@@ -45,14 +52,13 @@ data class Row(
     val group: SpotGroup,
     val entity: Entity?,
     val flag: String?,
+    /** Receivers close to the user that heard this signal, closest first. */
+    val near: List<Near> = emptyList(),
     /** Longer callsign this one is probably a cut-off copy of. */
     val probably: String? = null,
 )
 
 data class Country(val entity: Entity, val flag: String?)
-
-/** A receiver that can be chosen in the filters. */
-data class Spotter(val callsign: String, val country: Country?)
 
 /** What the list shows on top of the saved filters; not stored between launches. */
 data class ListView(
@@ -67,8 +73,6 @@ data class UiState(
     val settings: Settings = Settings(),
     val status: Map<Feed, RbnEvent> = emptyMap(),
     val rows: List<Row> = emptyList(),
-    /** Receivers heard since the app started, plus the chosen ones. */
-    val spotters: List<Spotter> = emptyList(),
     val unrecognizedCount: Int = 0,
     val lastUnrecognized: String? = null,
     val hasCountries: Boolean = true,
@@ -83,7 +87,7 @@ private class Arrival(val number: Long, val spot: Spot)
 /** The reports on screen when the list was paused, and the number of the last one of them. */
 private class Pause(val spots: List<Arrival>, val own: List<Arrival>, val lastNumber: Long)
 
-private class Countries(val cty: CtyDatabase?, val flags: Flags?)
+private class Countries(val cty: CtyDatabase?, val flags: Flags?, val nodes: NodeLocations?)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -98,7 +102,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val ownSpots = ArrayDeque<Arrival>()
     private var view = ListView()
     private val status = mutableMapOf<Feed, RbnEvent>()
-    private val heardSpotters = mutableSetOf<String>()
+    @Volatile
+    private var myPosition: LatLon? = null
     private var received = 0L
     private var shownAt = 0L
     private var pause: Pause? = null
@@ -158,6 +163,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Distance from the user's locator to a receiver, when both are known. */
+    fun kmTo(receiver: String): Int? {
+        val me = myPosition ?: return null
+        val position = countries?.nodes?.get(receiver) ?: return null
+        return Geo.distanceKm(me, position).roundToInt()
+    }
+
     fun country(callsign: String): Country? {
         val db = countries ?: return null
         val entity = db.cty?.lookup(callsign) ?: return null
@@ -183,7 +195,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     ownSpots.addLast(arrival)
                     if (ownSpots.size > OWN_BUFFER_SIZE) ownSpots.removeFirst()
                 }
-                heardSpotters.add(event.spot.spotter)
             }
             is RbnEvent.Unrecognized -> {
                 unrecognizedCount++
@@ -210,19 +221,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             live.count { it.number > frozen.lastNumber && matches(it.spot) }
         }
         val groups = SpotGrouper.group(visible)
-        val rows = groups.take(MAX_ROWS).map { group ->
+        val me = Maidenhead.toLatLon(settings.locator)
+        myPosition = me
+        val nodes = db.nodes
+        fun near(group: SpotGroup) =
+            if (me == null || nodes == null) emptyList() else NearbySpotters.of(group, nodes, me, settings.nearRadiusKm)
+        // The own-station view ignores every filter.
+        val shown = if (settings.nearOnly && me != null && !ownOnly) groups.filter { near(it).isNotEmpty() } else groups
+        val rows = shown.take(MAX_ROWS).map { group ->
             val entity = db.cty?.lookup(group.dx)
-            Row(group, entity, entity?.let { db.flags?.emoji(it) }, SpotGrouper.completionOf(group, groups))
+            Row(group, entity, entity?.let { db.flags?.emoji(it) }, near(group), SpotGrouper.completionOf(group, groups))
         }
         return UiState(
             loaded = true,
             settings = settings,
             status = status.toMap(),
             rows = rows,
-            spotters = (heardSpotters + settings.filter.onlySpotters).sorted().map { call ->
-                val entity = db.cty?.lookup(call)
-                Spotter(call, entity?.let { Country(it, db.flags?.emoji(it)) })
-            },
             unrecognizedCount = unrecognizedCount,
             lastUnrecognized = lastUnrecognized,
             hasCountries = db.cty != null,
@@ -250,6 +264,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return Countries(
             asset("cty.dat")?.let { CtyDatabase.parse(it, names.orEmpty()) },
             asset("itu_iso_mapping.txt")?.let(Flags::parse),
+            asset("node_locators.txt")?.let(NodeLocations::parse),
         )
     }
 }

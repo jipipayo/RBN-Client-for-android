@@ -2,6 +2,7 @@ package io.github.jipipayo.rbn
 
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -19,7 +20,14 @@ data class Settings(
     val callsign: String = "",
     val feeds: Set<Feed> = setOf(Feed.CW_RTTY),
     val filter: SpotFilter = SpotFilter(),
+    /** Maidenhead locator of the user; empty when not set. */
+    val locator: String = "",
+    val nearRadiusKm: Int = DEFAULT_NEAR_KM,
+    /** Only show stations heard by receivers within [nearRadiusKm] of the locator. */
+    val nearOnly: Boolean = false,
 )
+
+const val DEFAULT_NEAR_KM = 500
 
 class SettingsStore(private val context: Context) {
     val settings: Flow<Settings> = context.dataStore.data.map { it.toSettings() }
@@ -36,6 +44,9 @@ class SettingsStore(private val context: Context) {
             p[MIN_WPM] = s.filter.minWpm
             p[MAX_WPM] = s.filter.maxWpm
             p[ONLY_SPOTTERS] = s.filter.onlySpotters
+            p[LOCATOR] = s.locator
+            p[NEAR_KM] = s.nearRadiusKm
+            p[NEAR_ONLY] = s.nearOnly
         }
     }
 
@@ -52,6 +63,9 @@ class SettingsStore(private val context: Context) {
             maxWpm = this[MAX_WPM] ?: Int.MAX_VALUE,
             onlySpotters = this[ONLY_SPOTTERS].orEmpty(),
         ),
+        locator = this[LOCATOR].orEmpty(),
+        nearRadiusKm = this[NEAR_KM] ?: DEFAULT_NEAR_KM,
+        nearOnly = this[NEAR_ONLY] ?: false,
     )
 
     private companion object {
@@ -64,5 +78,8 @@ class SettingsStore(private val context: Context) {
         val MIN_WPM = intPreferencesKey("min_wpm")
         val MAX_WPM = intPreferencesKey("max_wpm")
         val ONLY_SPOTTERS = stringSetPreferencesKey("only_spotters")
+        val LOCATOR = stringPreferencesKey("locator")
+        val NEAR_KM = intPreferencesKey("near_km")
+        val NEAR_ONLY = booleanPreferencesKey("near_only")
     }
 }

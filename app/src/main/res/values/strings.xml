@@ -24,8 +24,6 @@
     <string name="no_cty">No cty.dat bundled: countries and continent filters are unavailable.</string>
     <string name="open_qrz">Open in QRZ.com</string>
     <string name="last_heard">Last heard: %1$s UTC (%2$s local)</string>
-    <string name="choose_spotters">Choose receivers</string>
-    <string name="choose_spotters_help">Tap the ones you want to see. With none chosen, all are shown. The list fills up as the app hears them.</string>
     <string name="clear_spotters">Clear receiver selection</string>
     <plurals name="only_spotters">
         <item quantity="one">Showing only %1$d chosen receiver</item>
@@ -44,7 +42,7 @@
     </plurals>
     <string name="cw_speed">CW speed: %1$d–%2$s WPM</string>
     <string name="about">About</string>
-    <string name="about_text">Unofficial client for the Reverse Beacon Network. Not affiliated with it.\n\nFree software under the GNU GPL v3, without any warranty. Rewrite of ReverseBeaconClient by Camil Staps.\n\nCountry file by Jim Reisert, AD1C (country-files.com).</string>
+    <string name="about_text">Unofficial client for the Reverse Beacon Network. Not affiliated with it.\n\nFree software under the GNU GPL v3, without any warranty. Rewrite of ReverseBeaconClient by Camil Staps.\n\nCountry file by Jim Reisert, AD1C (country-files.com).\n\nReceiver locators from reversebeacon.net (snapshot of 2026-12-06).</string>
     <string name="source_code">Source code and license</string>
     <string name="privacy_policy">Privacy policy</string>
     <!-- Asset with translated DXCC entity names; empty keeps the English ones from cty.dat. -->
@@ -55,4 +53,12 @@
     <string name="own_waiting">No reports of %1$s yet. Only those arriving while the app is on screen are seen.</string>
     <string name="search_waiting">Nothing matches the search and the filters yet.</string>
     <string name="doubtful_call">Incomplete callsign? Maybe %1$s</string>
+    <string name="locator">Your locator (optional)</string>
+    <string name="locator_help">For example IN80 or IN80dm. Used to show which nearby receivers hear each station.</string>
+    <string name="near_title">Near you</string>
+    <string name="near_only">Only stations heard nearby</string>
+    <string name="near_radius">Radius: %1$d km</string>
+    <string name="near_need_locator">Set your locator in Settings to use this.</string>
+    <string name="near_spotters">%1$d nearby (%2$d dB)</string>
+    <string name="near_active">Only stations heard within %1$d km of %2$s</string>
 </resources>

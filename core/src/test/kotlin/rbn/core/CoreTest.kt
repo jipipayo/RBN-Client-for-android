@@ -96,6 +96,16 @@ class BundledDataTest {
         assertEquals("\uD83C\uDDEE\uD83C\uDDE8", flag("EA8ABC"))
     }
 
+    @Test fun readsBundledNodes() {
+        val text = asset("node_locators.txt")
+        val lines = text.lines().filter { it.isNotBlank() && !it.startsWith("#") }
+        assertTrue(lines.size > 250)
+        assertEquals(emptyList<String>(), lines.filter { Maidenhead.toLatLon(it.split(" ").getOrElse(1) { "" }) == null })
+        val nodes = NodeLocations.parse(text)
+        assertEquals(Maidenhead.toLatLon("IN73CI"), nodes["EA1URA"])
+        assertEquals(Maidenhead.toLatLon("EM28QP"), nodes["AC0C"])
+    }
+
     @Test fun translatesEveryEntity() {
         val names = parseEntityNames(asset("entity_names_es.txt"))
         val primaries = asset("cty.dat").split(';').map { it.split(':') }
@@ -104,6 +114,53 @@ class BundledDataTest {
         val cty = CtyDatabase.parse(asset("cty.dat"), names)
         assertEquals("Islas Baleares", cty.lookup("EA6N")?.name)
         assertEquals("Estados Unidos", cty.lookup("W3LPL")?.name)
+    }
+}
+
+class LocationTest {
+    private val a = SpotParser.parse(CW, NOW)!!
+
+    @Test fun readsLocators() {
+        val centre = Maidenhead.toLatLon("IN80")!!
+        assertEquals(40.5, centre.lat, 0.001)
+        assertEquals(-3.0, centre.lon, 0.001)
+        val sub = Maidenhead.toLatLon("jn58td")!!
+        assertEquals(48.146, sub.lat, 0.001)
+        assertEquals(11.625, sub.lon, 0.001)
+        assertTrue(Maidenhead.isValid(" IN80dm "))
+        listOf("", "IN8", "IN80d", "ZZ99", "IN80ZZ", "1N80").forEach { assertEquals(null, Maidenhead.toLatLon(it)) }
+    }
+
+    @Test fun measuresDistance() {
+        val km = Geo.distanceKm(Maidenhead.toLatLon("IN80")!!, Maidenhead.toLatLon("JN58TD")!!)
+        assertEquals(1437.0, km, 2.0)
+        assertEquals(0.0, Geo.distanceKm(Maidenhead.toLatLon("IN80")!!, Maidenhead.toLatLon("IN80")!!), 0.001)
+    }
+
+    @Test fun readsNodeList() {
+        val nodes = NodeLocations.parse("# comment\nEA1URA IN73CI\nAC0C-1 EM28QP\nBAD XX00\n\nK3LR  FN20")
+        // The numbered node is listed twice: as AC0C-1 and as AC0C.
+        assertEquals(4, nodes.size)
+        assertEquals(Maidenhead.toLatLon("EM28QP"), nodes["AC0C"])
+        assertEquals(Maidenhead.toLatLon("EM28QP"), nodes["ac0c-1"])
+        assertEquals(Maidenhead.toLatLon("FN20"), nodes["K3LR"])
+        assertEquals(null, nodes["BAD"])
+        assertEquals(null, nodes["W1AW"])
+    }
+
+    @Test fun findsNearbySpotters() {
+        val nodes = NodeLocations.parse("EA1URA IN73CI\nEA2CW IN83MG\nDF7GB JN49CX\nK3LR FN20")
+        val spots = listOf("DF7GB", "EA2CW", "K3LR", "NOPOS", "EA1URA", "EA2CW").mapIndexed { i, call ->
+            a.copy(spotter = call, snrDb = 10 + i)
+        }
+        val group = SpotGrouper.group(spots).single()
+        val me = Maidenhead.toLatLon("IN80")!!
+        val near = NearbySpotters.of(group, nodes, me, 600)
+        // Closest first, one report per receiver, the latest of each.
+        assertEquals(listOf("EA2CW", "EA1URA"), near.map { it.spot.spotter })
+        assertEquals(15, near[0].spot.snrDb)
+        assertTrue(near.all { it.distanceKm in 1..600 })
+        assertEquals(listOf("DF7GB", "EA1URA", "EA2CW"), NearbySpotters.of(group, nodes, me, 2000).map { it.spot.spotter }.sorted())
     }
 }
 

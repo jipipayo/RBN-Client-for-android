@@ -52,7 +52,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import java.text.Collator
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -62,11 +61,13 @@ import kotlin.math.roundToInt
 import rbn.core.Band
 import rbn.core.Callsigns
 import rbn.core.Feed
+import rbn.core.Maidenhead
 import rbn.core.RbnEvent
 import rbn.core.Spot
 
 private val CHIP_TOUCH_HEIGHT = 40.dp
 private val CHIP_GAP = 4.dp
+private val NEAR_RADIUS_KM = listOf(250, 500, 1000, 2000)
 private val MODES = listOf("CW", "RTTY", "FT8", "FT4", "PSK31", "PSK63", "PSK125")
 private val CONTINENTS = listOf("EU", "NA", "SA", "AF", "AS", "OC")
 private val UTC = DateTimeFormatter.ofPattern("HH:mm'Z'").withZone(ZoneOffset.UTC)
@@ -81,6 +82,7 @@ fun SpotsScreen(
     update: ((Settings) -> Settings) -> Unit,
     setPaused: (Boolean) -> Unit,
     setView: (ListView) -> Unit,
+    kmTo: (String) -> Int?,
 ) {
     var ownOnly by rememberSaveable { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
@@ -134,7 +136,7 @@ fun SpotsScreen(
             ownOnly = false
             selected = null
         }
-        SpotDetails(current, country, listenOnly) { selected = null }
+        SpotDetails(current, country, kmTo, listenOnly) { selected = null }
     }
 
     val needsCallsign = state.loaded && !Callsigns.isValid(state.settings.callsign)
@@ -197,6 +199,10 @@ private fun Spots(
     if (state.loaded && !state.hasCountries) Small(stringResource(R.string.no_cty))
     val chosen = state.settings.filter.onlySpotters.size
     if (ownOnly) Small(stringResource(R.string.own_help, state.settings.callsign))
+    val s = state.settings
+    if (s.nearOnly && !ownOnly && Maidenhead.isValid(s.locator)) {
+        Small(stringResource(R.string.near_active, s.nearRadiusKm, s.locator))
+    }
     if (chosen > 0 && !ownOnly) {
         Small(pluralStringResource(R.plurals.only_spotters, chosen, chosen))
         TextButton(onClick = { update { s -> s.copy(filter = s.filter.copy(onlySpotters = emptySet())) } }) {
@@ -233,6 +239,12 @@ private fun Spots(
                                 pluralStringResource(R.plurals.spotters, g.spotterCount, g.spotterCount),
                             ).joinToString(" · ")
                         )
+                        if (row.near.isNotEmpty()) {
+                            Text(
+                                stringResource(R.string.near_spotters, row.near.size, row.near.maxOf { it.spot.snrDb }),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                         row.probably?.let { DoubtfulCall(it) }
                     }
                 },
@@ -250,6 +262,7 @@ private fun Spots(
 private fun SpotDetails(
     row: Row,
     country: (String) -> Country?,
+    kmTo: (String) -> Int?,
     listenOnly: (String) -> Unit,
     close: () -> Unit,
 ) {
@@ -305,6 +318,7 @@ private fun SpotDetails(
                                 from?.entity?.name,
                                 "${spot.snrDb} dB",
                                 spot.speed?.let { "$it ${spot.speedUnit}" },
+                                kmTo(spot.spotter)?.let { "$it km" },
                             ).joinToString(" · ")
                         )
                     },
@@ -376,51 +390,36 @@ private fun FilterList(state: UiState, update: ((Settings) -> Settings) -> Unit)
                 }
             }
         }
-        SpotterChoice(state, update)
+        NearFilter(state.settings, update)
     }
 }
 
-/** Second level of the spotter continent filter: single receivers, grouped by country. */
+/** Keeps the stations heard by receivers close to the user's locator. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SpotterChoice(state: UiState, update: ((Settings) -> Settings) -> Unit) {
-    val filter = state.settings.filter
-    val chosen = filter.onlySpotters
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    fun choose(calls: Set<String>) = update { s -> s.copy(filter = s.filter.copy(onlySpotters = calls)) }
-
-    TextButton(onClick = { expanded = !expanded }) {
-        val title = stringResource(R.string.choose_spotters)
-        val count = if (chosen.isEmpty()) "" else " (${chosen.size})"
-        Text("$title$count ${if (expanded) "▲" else "▼"}")
+private fun NearFilter(settings: Settings, update: ((Settings) -> Settings) -> Unit) {
+    Text(stringResource(R.string.near_title), style = MaterialTheme.typography.titleSmall)
+    if (!Maidenhead.isValid(settings.locator)) {
+        Text(stringResource(R.string.near_need_locator), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodySmall)
+        return
     }
-    if (chosen.isNotEmpty()) {
-        TextButton(onClick = { choose(emptySet()) }) { Text(stringResource(R.string.clear_spotters)) }
+    FlowRow(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(CHIP_GAP)) {
+        FilterChip(
+            selected = settings.nearOnly,
+            onClick = { update { it.copy(nearOnly = !it.nearOnly) } },
+            label = { Text(stringResource(R.string.near_only)) },
+        )
     }
-    if (!expanded) return
-
-    Text(stringResource(R.string.choose_spotters_help), style = MaterialTheme.typography.bodySmall)
-    // Chosen receivers stay listed even if their continent is hidden, so they can be removed.
-    val listed = state.spotters.filter {
-        it.callsign in chosen || it.country?.entity?.continent !in filter.hiddenSpotterContinents
-    }
-    listed.groupBy { it.country?.entity?.name.orEmpty() }.toSortedMap(Collator.getInstance()::compare)
-        .forEach { (name, spotters) ->
-            Text(
-                listOfNotNull(spotters.first().country?.flag, name.ifEmpty { "?" }).joinToString(" "),
-                Modifier.padding(top = 8.dp),
-                style = MaterialTheme.typography.titleSmall,
+    Text(stringResource(R.string.near_radius, settings.nearRadiusKm), style = MaterialTheme.typography.bodySmall)
+    FlowRow(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(CHIP_GAP)) {
+        NEAR_RADIUS_KM.forEach { km ->
+            FilterChip(
+                selected = settings.nearRadiusKm == km,
+                onClick = { update { it.copy(nearRadiusKm = km) } },
+                label = { Text("$km km") },
             )
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CHIP_GAP)) {
-                spotters.forEach { spotter ->
-                    FilterChip(
-                        selected = spotter.callsign in chosen,
-                        onClick = { choose(chosen.toggle(spotter.callsign)) },
-                        label = { Text(spotter.callsign) },
-                    )
-                }
-            }
         }
+    }
 }
 
 // The ends of the slider mean "no limit".
@@ -475,6 +474,7 @@ private fun SettingsDialog(
 ) {
     var call by rememberSaveable { mutableStateOf(settings.callsign) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
+    var locator by rememberSaveable { mutableStateOf(settings.locator) }
     var cw by rememberSaveable { mutableStateOf(Feed.CW_RTTY in settings.feeds) }
     var digital by rememberSaveable { mutableStateOf(Feed.DIGITAL in settings.feeds) }
 
@@ -491,6 +491,14 @@ private fun SettingsDialog(
                         supportingText = { Text(stringResource(R.string.callsign_help)) },
                         singleLine = true,
                     )
+                    OutlinedTextField(
+                        value = locator,
+                        onValueChange = { locator = it.uppercase() },
+                        label = { Text(stringResource(R.string.locator)) },
+                        supportingText = { Text(stringResource(R.string.locator_help)) },
+                        isError = locator.isNotBlank() && !Maidenhead.isValid(locator),
+                        singleLine = true,
+                    )
                     Text(stringResource(R.string.feeds), style = MaterialTheme.typography.titleSmall)
                     FilterChip(selected = cw, onClick = { cw = !cw }, label = { Text(feedName(Feed.CW_RTTY)) })
                     FilterChip(selected = digital, onClick = { digital = !digital }, label = { Text(feedName(Feed.DIGITAL)) })
@@ -500,10 +508,10 @@ private fun SettingsDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = Callsigns.isValid(call) && (cw || digital),
+                enabled = Callsigns.isValid(call) && (cw || digital) && (locator.isBlank() || Maidenhead.isValid(locator)),
                 onClick = {
                     val feeds = setOfNotNull(Feed.CW_RTTY.takeIf { cw }, Feed.DIGITAL.takeIf { digital })
-                    update { it.copy(callsign = call.trim(), feeds = feeds) }
+                    update { it.copy(callsign = call.trim(), feeds = feeds, locator = locator.trim().uppercase()) }
                     close()
                 },
             ) { Text(stringResource(R.string.save)) }
