@@ -227,8 +227,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         fun near(group: SpotGroup) =
             if (me == null || nodes == null) emptyList() else NearbySpotters.of(group, nodes, me, settings.nearRadiusKm)
         // The own-station view ignores every filter.
-        val shown = if (settings.nearOnly && me != null && !ownOnly) groups.filter { near(it).isNotEmpty() } else groups
-        val rows = shown.take(MAX_ROWS).map { group ->
+        val listed = if (settings.nearOnly && me != null && !ownOnly) groups.filter { near(it).isNotEmpty() } else groups
+        val rows = listed.take(MAX_ROWS).map { group ->
             val entity = db.cty?.lookup(group.dx)
             Row(group, entity, entity?.let { db.flags?.emoji(it) }, near(group), SpotGrouper.completionOf(group, groups))
         }
