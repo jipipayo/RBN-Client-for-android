@@ -410,6 +410,8 @@ private fun NearFilter(settings: Settings, update: ((Settings) -> Settings) -> U
             label = { Text(stringResource(R.string.near_only)) },
         )
     }
+    // The radius only matters while the filter is on.
+    if (!settings.nearOnly) return
     Text(stringResource(R.string.near_radius, settings.nearRadiusKm), style = MaterialTheme.typography.bodySmall)
     FlowRow(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(CHIP_GAP)) {
         NEAR_RADIUS_KM.forEach { km ->
