@@ -10,7 +10,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.jipipayo.rbnclient"
+        applicationId = "io.github.jipipayo.rbn"
         minSdk = 26
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
