@@ -10,6 +10,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.res.stringResource
@@ -30,6 +32,7 @@ import rbn.core.ReceiverMap
 @Composable
 fun ReceiverMapView(map: ReceiverMap, modifier: Modifier = Modifier) {
     val water = MaterialTheme.colorScheme.surfaceVariant
+    val land = MaterialTheme.colorScheme.surface
     val coast = MaterialTheme.colorScheme.outline
     val grid = MaterialTheme.colorScheme.outlineVariant
     val dotColor = MaterialTheme.colorScheme.primary
@@ -49,13 +52,16 @@ fun ReceiverMapView(map: ReceiverMap, modifier: Modifier = Modifier) {
         drawCircle(water, radius, center)
         val circle = Path().apply { addOval(Rect(center, radius)) }
         clipPath(circle) {
-            val path = Path()
+            // Every ring in one path with even-odd filling, so lakes and inland seas stay water.
+            val path = Path().apply { fillType = PathFillType.EvenOdd }
             for (line in map.coast) {
                 for (i in 0 until line.size / 2) {
                     val p = at(line[2 * i], line[2 * i + 1])
                     if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
                 }
+                path.close()
             }
+            drawPath(path, land, style = Fill)
             drawPath(path, coast, style = Stroke(width = 1.dp.toPx()))
         }
         val dashes = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))
@@ -83,8 +89,21 @@ fun ReceiverMapView(map: ReceiverMap, modifier: Modifier = Modifier) {
             drawCircle(dotColor, r, p)
             drawCircle(ground, r, p, style = Stroke(width = 1.dp.toPx()))
         }
+        // The callsigns of the strongest few, so a dot can be matched to the list below.
+        for (dot in dots.takeLast(LABELLED)) {
+            val text = measurer.measure(dot.callsign.substringBefore('-'), label)
+            val p = at(dot.east, dot.north)
+            val corner = Offset(
+                (p.x + 8.dp.toPx()).coerceAtMost(size.width - text.size.width.toFloat()),
+                p.y - text.size.height / 2f,
+            )
+            drawRect(water.copy(alpha = 0.8f), corner, text.size.toSize())
+            drawText(text, topLeft = corner)
+        }
         drawCircle(meColor, 5.dp.toPx(), center)
         drawCircle(ground, 5.dp.toPx(), center, style = Stroke(width = 1.5.dp.toPx()))
         drawText(measurer.measure(me, label), topLeft = Offset(center.x + 8.dp.toPx(), center.y + 4.dp.toPx()))
     }
 }
+
+private const val LABELLED = 4

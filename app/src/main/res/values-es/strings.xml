@@ -61,5 +61,5 @@
     <string name="near_active">Solo estaciones oídas a menos de %1$d km de %2$s</string>
     <string name="map_me">Tú</string>
     <string name="map_description">Mapa con los receptores que oyeron la estación</string>
-    <string name="map_caption">Centrado en tu locator. Cuanto mayor es el punto, más señal.</string>
+    <string name="map_caption">Centrado en ti. Cada punto es un receptor que oyó la estación; cuanto mayor, más señal.</string>
 </resources>

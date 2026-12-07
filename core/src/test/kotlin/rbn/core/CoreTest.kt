@@ -190,12 +190,12 @@ class ReceiverMapTest {
     @Test fun readsTheBundledCoast() {
         val text = java.io.File("../app/src/main/assets/coast.txt").readText()
         val coast = Coastline.parse(text)
-        val lines = coast.project(me, 10000)
-        assertTrue(lines.size > 50)
+        val lines = coast.project(me)
+        assertTrue(lines.size > 500)
         assertTrue(lines.all { it.size >= 4 && it.size % 2 == 0 })
-        // Nothing is drawn beyond the reach of the map.
-        assertTrue(lines.all { l -> (l.indices step 2).all { Math.hypot(l[it], l[it + 1]) <= 10000 * 1.31 } })
-        assertEquals(emptyList<DoubleArray>(), Coastline.parse("# only a comment\nbad 1,2").project(me, 5000))
+        // Iberia is drawn around the centre: some point of some line lies within 300 km.
+        assertTrue(lines.any { l -> (l.indices step 2).any { Math.hypot(l[it], l[it + 1]) < 300 } })
+        assertEquals(emptyList<DoubleArray>(), Coastline.parse("# only a comment\nbad 1,2").project(me))
     }
 
     @Test fun placesTheReceivers() {

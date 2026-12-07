@@ -30,34 +30,31 @@ object Azimuthal {
 class Coastline(private val lines: List<List<LatLon>>) {
     /**
      * The lines projected around [center], as flat arrays of east, north, east, north... in km.
-     * A line is cut where it leaves the part of the globe that is drawn, or where it would
-     * jump across the map near the far side of the Earth.
+     * A line that would jump across the map near the far side of the Earth is left out: the
+     * projection cannot draw it, and it is on the other side of the globe anyway.
      */
-    fun project(center: LatLon, radiusKm: Int): List<DoubleArray> {
-        val reach = radiusKm * REACH
-        val result = ArrayList<DoubleArray>()
-        for (line in lines) {
-            var run = ArrayList<MapPoint>()
-            fun flush() {
-                if (run.size > 1) result.add(DoubleArray(run.size * 2) { if (it % 2 == 0) run[it / 2].east else run[it / 2].north })
-                run = ArrayList()
-            }
-            for (p in line) {
+    fun project(center: LatLon): List<DoubleArray> {
+        val result = ArrayList<DoubleArray>(lines.size)
+        lines@ for (line in lines) {
+            val out = DoubleArray(line.size * 2)
+            var last: MapPoint? = null
+            for ((i, p) in line.withIndex()) {
                 val q = Azimuthal.project(center, p)
-                val last = run.lastOrNull()
-                val jumps = last != null && hypot(q.east - last.east, q.north - last.north) > JUMP_KM &&
+                if (last != null && hypot(q.east - last.east, q.north - last.north) > JUMP_KM &&
                     maxOf(q.distanceKm, last.distanceKm) > FAR_SIDE_KM
-                if (q.distanceKm > reach || jumps) flush()
-                if (q.distanceKm <= reach) run.add(q)
+                ) {
+                    continue@lines
+                }
+                out[2 * i] = q.east
+                out[2 * i + 1] = q.north
+                last = q
             }
-            flush()
+            result.add(out)
         }
         return result
     }
 
     companion object {
-        // Lines go a little past the edge, so the map's circle clips them cleanly.
-        private const val REACH = 1.3
         private const val JUMP_KM = 3000.0
         private const val FAR_SIDE_KM = 15000.0
 
@@ -98,6 +95,6 @@ object ReceiverMaps {
         }
         if (dots.isEmpty()) return null
         val radius = radiusFor(dots.maxOf { it.km }.toDouble())
-        return ReceiverMap(radius, coast?.project(me, radius).orEmpty(), dots)
+        return ReceiverMap(radius, coast?.project(me).orEmpty(), dots)
     }
 }
