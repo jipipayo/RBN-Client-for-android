@@ -63,4 +63,8 @@
     <string name="map_description">Mapa con los receptores que oyeron la estación</string>
     <string name="map_caption">Tú eres el punto naranja. Cada punto azul es un receptor que oyó la estación; cuanto mayor, más señal.</string>
     <string name="map_station_note">El rombo verde es la estación, colocada en el centro de su país, así que solo de forma aproximada.</string>
+    <plurals name="map_unlocated">
+        <item quantity="one">%d receptor no está en el mapa porque no se conoce su posición.</item>
+        <item quantity="other">%d receptores no están en el mapa porque no se conoce su posición.</item>
+    </plurals>
 </resources>

@@ -277,6 +277,14 @@ class ReceiverMapTest {
         assertEquals(noStation.me.east, noStation.routes[0][0], 0.5)
     }
 
+    @Test fun countsTheReceiversWithoutPosition() {
+        val nodes = NodeLocations.parse("EA2CW IN83MG")
+        val spots = listOf("DF7GB", "EA2CW").map { a.copy(spotter = it) }
+        val map = ReceiverMaps.of(SpotGrouper.group(spots).single(), nodes, null, me, LatLon(50.0, 30.0))!!
+        assertEquals(1, map.dots.size)
+        assertEquals(1, map.unlocated)
+    }
+
     @Test fun readsEntityPositions() {
         val cty = CtyDatabase.parse(java.io.File("../app/src/main/assets/cty.dat").readText())
         val spain = cty.lookup("EA4ABC")!!.position!!

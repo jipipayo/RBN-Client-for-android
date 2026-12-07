@@ -92,6 +92,8 @@ class ReceiverMap(
     val station: MapDot? = null,
     /** The way of the signal to each receiver, as flat arrays of east, north, east, north... in km. */
     val routes: List<DoubleArray> = emptyList(),
+    /** Receivers that heard the station but whose position is unknown, so they are not on the map. */
+    val unlocated: Int = 0,
 )
 
 /** Points along the shortest way over the Earth between two places. */
@@ -193,6 +195,7 @@ object ReceiverMaps {
             dot("", me, 0),
             stationAt?.let { dot(group.dx, it, group.bestSnrDb) },
             routes,
+            group.latestBySnr.size - receivers.size,
         )
     }
 }

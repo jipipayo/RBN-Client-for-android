@@ -322,6 +322,12 @@ private fun SpotDetails(
                         ReceiverMapView(map)
                         Text(stringResource(R.string.map_caption), style = MaterialTheme.typography.bodySmall)
                         if (map.station != null) Text(stringResource(R.string.map_station_note), style = MaterialTheme.typography.bodySmall)
+                        if (map.unlocated > 0) {
+                            Text(
+                                pluralStringResource(R.plurals.map_unlocated, map.unlocated, map.unlocated),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
                 }
             }

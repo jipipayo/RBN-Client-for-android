@@ -65,4 +65,8 @@
     <string name="map_description">Map with the receivers that heard the station</string>
     <string name="map_caption">You are the orange dot. Each blue dot is a receiver that heard the station; a bigger dot means a stronger signal.</string>
     <string name="map_station_note">The green diamond is the station, placed at the middle of its country, so only approximately.</string>
+    <plurals name="map_unlocated">
+        <item quantity="one">%d receiver is not on the map because its position is unknown.</item>
+        <item quantity="other">%d receivers are not on the map because their position is unknown.</item>
+    </plurals>
 </resources>
