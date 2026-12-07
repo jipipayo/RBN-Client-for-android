@@ -19,6 +19,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.unit.sp
 import rbn.core.ReceiverMap
 
@@ -61,8 +62,11 @@ fun ReceiverMapView(map: ReceiverMap, modifier: Modifier = Modifier) {
         for (km in listOf(map.radiusKm / 4, map.radiusKm / 2)) {
             val r = km * scale
             drawCircle(grid, r, center, style = Stroke(width = 1.dp.toPx(), pathEffect = dashes))
+            // On the south side of the ring, where the receivers are rarely, and over a backing so it stays readable.
             val text = measurer.measure("$km km", label)
-            drawText(text, topLeft = Offset(center.x - text.size.width / 2, center.y - r - text.size.height))
+            val corner = Offset(center.x - text.size.width / 2, center.y + r - text.size.height / 2)
+            drawRect(water.copy(alpha = 0.85f), corner, text.size.toSize())
+            drawText(text, topLeft = corner)
         }
         drawCircle(coast, radius, center, style = Stroke(width = 1.dp.toPx()))
         val north = measurer.measure("N", label)

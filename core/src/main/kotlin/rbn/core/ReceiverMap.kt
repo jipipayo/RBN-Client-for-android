@@ -84,7 +84,7 @@ data class MapDot(val callsign: String, val east: Double, val north: Double, val
 class ReceiverMap(val radiusKm: Int, val coast: List<DoubleArray>, val dots: List<MapDot>)
 
 object ReceiverMaps {
-    private val RADII_KM = listOf(2500, 5000, 10000, 20000)
+    private val RADII_KM = listOf(1000, 2000, 4000, 8000, 16000, 20000)
 
     /** The smallest radius that holds every receiver. */
     fun radiusFor(farthestKm: Double): Int = RADII_KM.firstOrNull { farthestKm * 1.05 <= it } ?: RADII_KM.last()

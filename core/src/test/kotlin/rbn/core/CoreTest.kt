@@ -181,9 +181,9 @@ class ReceiverMapTest {
     }
 
     @Test fun picksTheRadius() {
-        assertEquals(2500, ReceiverMaps.radiusFor(300.0))
-        assertEquals(5000, ReceiverMaps.radiusFor(2500.0))
-        assertEquals(10000, ReceiverMaps.radiusFor(6100.0))
+        assertEquals(1000, ReceiverMaps.radiusFor(300.0))
+        assertEquals(4000, ReceiverMaps.radiusFor(2900.0))
+        assertEquals(8000, ReceiverMaps.radiusFor(6100.0))
         assertEquals(20000, ReceiverMaps.radiusFor(19000.0))
     }
 
@@ -203,7 +203,7 @@ class ReceiverMapTest {
         val spots = listOf("DF7GB", "EA2CW", "NOPOS", "K3LR").mapIndexed { i, call -> a.copy(spotter = call, snrDb = 10 + i) }
         val map = ReceiverMaps.of(SpotGrouper.group(spots).single(), nodes, null, me)!!
         assertEquals(setOf("DF7GB", "EA2CW", "K3LR"), map.dots.map { it.callsign }.toSet())
-        assertEquals(10000, map.radiusKm)
+        assertEquals(8000, map.radiusKm)
         assertTrue(map.dots.single { it.callsign == "K3LR" }.east < 0)
         assertEquals(emptyList<DoubleArray>(), map.coast)
         assertEquals(null, ReceiverMaps.of(SpotGrouper.group(listOf(a.copy(spotter = "NOPOS"))).single(), nodes, null, me))
