@@ -347,6 +347,20 @@ class GroupAndFilterTest {
         assertEquals(null, hint(short + long.map { it.copy(dx = "KA2D/P") }))
     }
 
+    @Test fun suspectsCallsignsWithTheFirstLetterLost() {
+        fun heard(dx: String, vararg spotters: String) = spotters.map { a.copy(dx = dx, spotter = it) }
+        fun hint(short: String, spots: List<Spot>) = SpotGrouper.group(spots).let { groups ->
+            SpotGrouper.completionOf(groups.single { it.dx == short }, groups)
+        }
+        val long = heard("EI2HI", "W1AW", "W3LPL", "K3LR")
+        assertEquals("EI2HI", hint("I2HI", heard("I2HI", "K1TTT") + long))
+        // A country prefix is another operator, and very short calls match too much.
+        assertEquals(null, hint("I2HI", heard("I2HI", "K1TTT") + long.map { it.copy(dx = "EA/I2HI") }))
+        assertEquals(null, hint("2HI", heard("2HI", "K1TTT") + long))
+        // Too many letters lost to be a copying mistake.
+        assertEquals(null, hint("I2HI", heard("I2HI", "K1TTT") + long.map { it.copy(dx = "XXXI2HI") }))
+    }
+
     @Test fun keepsRecentItems() {
         val buffer = RecentBuffer<Int>(maxAgeMillis = 100, maxSize = 3)
         buffer.add(1, 0)
