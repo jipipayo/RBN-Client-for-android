@@ -238,7 +238,7 @@ private fun Spots(
                             listOfNotNull(
                                 row.entity?.name, g.mode, "${g.bestSnrDb} dB", speed,
                                 pluralStringResource(R.plurals.spotters, g.spotterCount, g.spotterCount),
-                            ).joinToString(" · ")
+                            ).joinToString(" · ") { it.keepTogether() }
                         )
                         if (row.near.isNotEmpty()) {
                             Text(
@@ -398,6 +398,9 @@ private fun FilterList(state: UiState, update: ((Settings) -> Settings) -> Unit)
         NearFilter(state.settings, update)
     }
 }
+
+/** A line may only wrap at the separators, never between a number and its unit. */
+private fun String.keepTogether() = if (this.length > 20) this else replace(' ', '\u00A0')
 
 /** The frequency is what the user tunes to, so it stands out from the time. */
 @Composable
