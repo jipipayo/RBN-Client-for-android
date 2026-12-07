@@ -64,7 +64,9 @@ import rbn.core.Callsigns
 import rbn.core.Feed
 import rbn.core.Maidenhead
 import rbn.core.RbnEvent
+import rbn.core.ReceiverMap
 import rbn.core.Spot
+import rbn.core.SpotGroup
 
 private val CHIP_TOUCH_HEIGHT = 40.dp
 private val CHIP_GAP = 4.dp
@@ -84,6 +86,7 @@ fun SpotsScreen(
     setPaused: (Boolean) -> Unit,
     setView: (ListView) -> Unit,
     kmTo: (String) -> Int?,
+    receiverMap: (SpotGroup) -> ReceiverMap?,
 ) {
     var ownOnly by rememberSaveable { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
@@ -137,7 +140,7 @@ fun SpotsScreen(
             ownOnly = false
             selected = null
         }
-        SpotDetails(current, country, kmTo, listenOnly) { selected = null }
+        SpotDetails(current, country, kmTo, receiverMap, listenOnly) { selected = null }
     }
 
     val needsCallsign = state.loaded && !Callsigns.isValid(state.settings.callsign)
@@ -264,6 +267,7 @@ private fun SpotDetails(
     row: Row,
     country: (String) -> Country?,
     kmTo: (String) -> Int?,
+    receiverMap: (SpotGroup) -> ReceiverMap?,
     listenOnly: (String) -> Unit,
     close: () -> Unit,
 ) {
@@ -309,6 +313,15 @@ private fun SpotDetails(
                         pluralStringResource(R.plurals.spotters, g.spotterCount, g.spotterCount),
                         style = MaterialTheme.typography.titleSmall,
                     )
+                }
+            }
+            item {
+                val map = remember(g.dx, g.spots.size) { receiverMap(g) }
+                if (map != null) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        ReceiverMapView(map)
+                        Text(stringResource(R.string.map_caption), style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
             // One row per receiver, strongest signal first.

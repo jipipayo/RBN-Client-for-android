@@ -42,7 +42,7 @@
     </plurals>
     <string name="cw_speed">CW speed: %1$d–%2$s WPM</string>
     <string name="about">About</string>
-    <string name="about_text">Unofficial client for the Reverse Beacon Network. Not affiliated with it.\n\nFree software under the GNU GPL v3, without any warranty. Rewrite of ReverseBeaconClient by Camil Staps.\n\nCountry file by Jim Reisert, AD1C (country-files.com).\n\nReceiver locators from reversebeacon.net (snapshot of 2026-12-06).</string>
+    <string name="about_text">Unofficial client for the Reverse Beacon Network. Not affiliated with it.\n\nFree software under the GNU GPL v3, without any warranty. Rewrite of ReverseBeaconClient by Camil Staps.\n\nCountry file by Jim Reisert, AD1C (country-files.com).\n\nReceiver locators from reversebeacon.net (snapshot of 2026-12-06).\n\nMap coastlines: Natural Earth (public domain).</string>
     <string name="source_code">Source code and license</string>
     <string name="privacy_policy">Privacy policy</string>
     <!-- Asset with translated DXCC entity names; empty keeps the English ones from cty.dat. -->
@@ -61,4 +61,7 @@
     <string name="near_need_locator">Set your locator in Settings to use this.</string>
     <string name="near_spotters">%1$d nearby (%2$d dB)</string>
     <string name="near_active">Only stations heard within %1$d km of %2$s</string>
+    <string name="map_me">You</string>
+    <string name="map_description">Map with the receivers that heard the station</string>
+    <string name="map_caption">Centered on your locator. A bigger dot means a stronger signal.</string>
 </resources>

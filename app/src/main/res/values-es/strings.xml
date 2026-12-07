@@ -41,7 +41,7 @@
     </plurals>
     <string name="cw_speed">Velocidad CW: %1$d–%2$s WPM</string>
     <string name="about">Acerca de</string>
-    <string name="about_text">Cliente no oficial de la Reverse Beacon Network, sin relación con ella.\n\nSoftware libre bajo la GNU GPL v3, sin garantía. Reescritura de ReverseBeaconClient, de Camil Staps.\n\nFichero de países de Jim Reisert, AD1C (country-files.com).\n\nLocators de los receptores de reversebeacon.net (copia del 2026-12-06).</string>
+    <string name="about_text">Cliente no oficial de la Reverse Beacon Network, sin relación con ella.\n\nSoftware libre bajo la GNU GPL v3, sin garantía. Reescritura de ReverseBeaconClient, de Camil Staps.\n\nFichero de países de Jim Reisert, AD1C (country-files.com).\n\nLocators de los receptores de reversebeacon.net (copia del 2026-12-06).\n\nCostas del mapa: Natural Earth (dominio público).</string>
     <string name="source_code">Código fuente y licencia</string>
     <string name="privacy_policy">Política de privacidad</string>
     <string name="entity_names_asset">entity_names_es.txt</string>
@@ -59,4 +59,7 @@
     <string name="near_need_locator">Pon tu locator en Ajustes para usar esto.</string>
     <string name="near_spotters">%1$d cerca (%2$d dB)</string>
     <string name="near_active">Solo estaciones oídas a menos de %1$d km de %2$s</string>
+    <string name="map_me">Tú</string>
+    <string name="map_description">Mapa con los receptores que oyeron la estación</string>
+    <string name="map_caption">Centrado en tu locator. Cuanto mayor es el punto, más señal.</string>
 </resources>

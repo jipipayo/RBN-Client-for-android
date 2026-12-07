@@ -22,6 +22,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import rbn.core.Callsigns
+import rbn.core.Coastline
 import rbn.core.CtyDatabase
 import rbn.core.Entity
 import rbn.core.Feed
@@ -34,6 +35,8 @@ import rbn.core.NearbySpotters
 import rbn.core.NodeLocations
 import rbn.core.RbnClient
 import rbn.core.RbnEvent
+import rbn.core.ReceiverMap
+import rbn.core.ReceiverMaps
 import rbn.core.RecentBuffer
 import rbn.core.Spot
 import rbn.core.SpotGroup
@@ -87,7 +90,7 @@ private class Arrival(val number: Long, val spot: Spot)
 /** The reports on screen when the list was paused, and the number of the last one of them. */
 private class Pause(val spots: List<Arrival>, val own: List<Arrival>, val lastNumber: Long)
 
-private class Countries(val cty: CtyDatabase?, val flags: Flags?, val nodes: NodeLocations?)
+private class Countries(val cty: CtyDatabase?, val flags: Flags?, val nodes: NodeLocations?, val coast: Coastline?)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -168,6 +171,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val me = myPosition ?: return null
         val position = countries?.nodes?.get(receiver) ?: return null
         return Geo.distanceKm(me, position).roundToInt()
+    }
+
+    /** The receivers that heard [group] around the user's locator; null without a locator or positions. */
+    fun receiverMap(group: SpotGroup): ReceiverMap? {
+        val me = myPosition ?: return null
+        val db = countries ?: return null
+        return ReceiverMaps.of(group, db.nodes ?: return null, db.coast, me)
     }
 
     fun country(callsign: String): Country? {
@@ -265,6 +275,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             asset("cty.dat")?.let { CtyDatabase.parse(it, names.orEmpty()) },
             asset("itu_iso_mapping.txt")?.let(Flags::parse),
             asset("node_locators.txt")?.let(NodeLocations::parse),
+            asset("coast.txt")?.let(Coastline::parse),
         )
     }
 }

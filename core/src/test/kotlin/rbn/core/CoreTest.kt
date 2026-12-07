@@ -164,6 +164,52 @@ class LocationTest {
     }
 }
 
+class ReceiverMapTest {
+    private val a = SpotParser.parse(CW, NOW)!!
+    private val me = Maidenhead.toLatLon("IN70RU")!!
+
+    @Test fun keepsDistanceAndDirection() {
+        val rome = LatLon(41.9, 12.5)
+        val p = Azimuthal.project(me, rome)
+        assertEquals(Geo.distanceKm(me, rome), p.distanceKm, 0.001)
+        assertEquals(p.distanceKm, Math.hypot(p.east, p.north), 0.01)
+        // Rome is to the east of Avila, a little north.
+        assertTrue(p.east > 1000 && p.north > 0)
+        val centre = Azimuthal.project(me, me)
+        assertEquals(0.0, centre.distanceKm, 0.001)
+        assertTrue(Azimuthal.project(me, LatLon(60.0, me.lon)).north > 2000)
+    }
+
+    @Test fun picksTheRadius() {
+        assertEquals(2500, ReceiverMaps.radiusFor(300.0))
+        assertEquals(5000, ReceiverMaps.radiusFor(2500.0))
+        assertEquals(10000, ReceiverMaps.radiusFor(6100.0))
+        assertEquals(20000, ReceiverMaps.radiusFor(19000.0))
+    }
+
+    @Test fun readsTheBundledCoast() {
+        val text = java.io.File("../app/src/main/assets/coast.txt").readText()
+        val coast = Coastline.parse(text)
+        val lines = coast.project(me, 10000)
+        assertTrue(lines.size > 50)
+        assertTrue(lines.all { it.size >= 4 && it.size % 2 == 0 })
+        // Nothing is drawn beyond the reach of the map.
+        assertTrue(lines.all { l -> (l.indices step 2).all { Math.hypot(l[it], l[it + 1]) <= 10000 * 1.31 } })
+        assertEquals(emptyList<DoubleArray>(), Coastline.parse("# only a comment\nbad 1,2").project(me, 5000))
+    }
+
+    @Test fun placesTheReceivers() {
+        val nodes = NodeLocations.parse("EA2CW IN83MG\nDF7GB JN49CX\nK3LR FN20")
+        val spots = listOf("DF7GB", "EA2CW", "NOPOS", "K3LR").mapIndexed { i, call -> a.copy(spotter = call, snrDb = 10 + i) }
+        val map = ReceiverMaps.of(SpotGrouper.group(spots).single(), nodes, null, me)!!
+        assertEquals(setOf("DF7GB", "EA2CW", "K3LR"), map.dots.map { it.callsign }.toSet())
+        assertEquals(10000, map.radiusKm)
+        assertTrue(map.dots.single { it.callsign == "K3LR" }.east < 0)
+        assertEquals(emptyList<DoubleArray>(), map.coast)
+        assertEquals(null, ReceiverMaps.of(SpotGrouper.group(listOf(a.copy(spotter = "NOPOS"))).single(), nodes, null, me))
+    }
+}
+
 class GroupAndFilterTest {
     private val a = SpotParser.parse(CW, NOW)!!
 
