@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -249,7 +250,7 @@ private fun Spots(
                     }
                 },
                 trailingContent = {
-                    Text(String.format(Locale.US, "%.1f\n%s", g.frequencyKhz, UTC.format(g.lastTime)))
+                    FrequencyAndTime(g.frequencyKhz, UTC.format(g.lastTime))
                 },
             )
             HorizontalDivider()
@@ -283,8 +284,12 @@ private fun SpotDetails(
                     row.probably?.let { DoubtfulCall(it) }
                     row.entity?.let { Text("${it.name} · ${it.continent}") }
                     Text(
+                        String.format(Locale.US, "%.1f kHz", g.spots.map { it.frequencyKhz }.average()),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
                         listOfNotNull(
-                            String.format(Locale.US, "%.1f kHz", g.spots.map { it.frequencyKhz }.average()),
                             g.mode,
                             if (speeds.isEmpty()) null else "${speeds.average().roundToInt()} $unit",
                             g.spots.last().type.ifEmpty { null },
@@ -323,7 +328,7 @@ private fun SpotDetails(
                         )
                     },
                     trailingContent = {
-                        Text(String.format(Locale.US, "%.1f\n%s", spot.frequencyKhz, UTC.format(spot.time)))
+                        FrequencyAndTime(spot.frequencyKhz, UTC.format(spot.time))
                     },
                 )
                 if (open == spot.spotter) {
@@ -391,6 +396,19 @@ private fun FilterList(state: UiState, update: ((Settings) -> Settings) -> Unit)
             }
         }
         NearFilter(state.settings, update)
+    }
+}
+
+/** The frequency is what the user tunes to, so it stands out from the time. */
+@Composable
+private fun FrequencyAndTime(khz: Double, time: String) {
+    Column(horizontalAlignment = Alignment.End) {
+        Text(
+            String.format(Locale.US, "%.1f", khz),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(time, style = MaterialTheme.typography.bodySmall)
     }
 }
 
