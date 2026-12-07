@@ -241,7 +241,7 @@ private fun Spots(
                             listOfNotNull(
                                 row.entity?.name, g.mode, "${g.bestSnrDb} dB", speed,
                                 pluralStringResource(R.plurals.spotters, g.spotterCount, g.spotterCount),
-                            ).joinToString(" · ") { it.keepTogether() }
+                            ).joinToString(SEPARATOR) { it.keepTogether() }
                         )
                         if (row.near.isNotEmpty()) {
                             Text(
@@ -297,7 +297,7 @@ private fun SpotDetails(
                             g.mode,
                             if (speeds.isEmpty()) null else "${speeds.average().roundToInt()} $unit",
                             g.spots.last().type.ifEmpty { null },
-                        ).joinToString(" · ")
+                        ).joinToString(SEPARATOR) { it.keepTogether() }
                     )
                     Text(
                         stringResource(
@@ -344,7 +344,7 @@ private fun SpotDetails(
                                 "${spot.snrDb} dB",
                                 spot.speed?.let { "$it ${spot.speedUnit}" },
                                 kmTo(spot.spotter)?.let { "$it km" },
-                            ).joinToString(" · ")
+                            ).joinToString(SEPARATOR) { it.keepTogether() }
                         )
                     },
                     trailingContent = {
@@ -420,6 +420,9 @@ private fun FilterList(state: UiState, update: ((Settings) -> Settings) -> Unit)
 }
 
 /** A line may only wrap at the separators, never between a number and its unit. */
+/** The dot stays glued to the item after it, so a line never ends with a lone dot. */
+private const val SEPARATOR = " ·\u00A0"
+
 private fun String.keepTogether() = if (this.length > 20) this else replace(' ', '\u00A0')
 
 /** The frequency is what the user tunes to, so it stands out from the time. */
