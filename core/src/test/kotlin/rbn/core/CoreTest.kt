@@ -182,10 +182,26 @@ class ReceiverMapTest {
     }
 
     @Test fun picksTheRadius() {
-        assertEquals(1000, ReceiverMaps.radiusFor(300.0))
-        assertEquals(4000, ReceiverMaps.radiusFor(2900.0))
+        assertEquals(500, ReceiverMaps.radiusFor(300.0))
+        assertEquals(3000, ReceiverMaps.radiusFor(2654.0))
         assertEquals(8000, ReceiverMaps.radiusFor(6100.0))
         assertEquals(20000, ReceiverMaps.radiusFor(19000.0))
+        // The scale bar is always shorter than the map is wide.
+        listOf(500, 1000, 2000, 6000, 20000).forEach { assertTrue(ReceiverMaps.scaleFor(it) < it) }
+        assertEquals(2500, ReceiverMaps.scaleFor(6000))
+    }
+
+    @Test fun centresOnTheWholeSet() {
+        val tokyo = LatLon(35.7, 139.7)
+        val c = MapCenter.of(listOf(me, tokyo))
+        // Two points: the middle is the same distance from both.
+        assertEquals(Geo.distanceKm(c, me), Geo.distanceKm(c, tokyo), 150.0)
+        assertEquals(Geo.distanceKm(me, tokyo) / 2, Geo.distanceKm(c, me), 150.0)
+        // A crowd on one side does not pull the middle away from the far point.
+        val crowd = List(30) { LatLon(50.0, 10.0) }
+        val c2 = MapCenter.of(listOf(me, tokyo) + crowd)
+        assertEquals(Geo.distanceKm(c2, me), Geo.distanceKm(c2, tokyo), 300.0)
+        assertEquals(me, MapCenter.of(listOf(me)))
     }
 
     @Test fun readsTheBundledCoast() {
@@ -204,8 +220,11 @@ class ReceiverMapTest {
         val spots = listOf("DF7GB", "EA2CW", "NOPOS", "K3LR").mapIndexed { i, call -> a.copy(spotter = call, snrDb = 10 + i) }
         val map = ReceiverMaps.of(SpotGrouper.group(spots).single(), nodes, null, me)!!
         assertEquals(setOf("DF7GB", "EA2CW", "K3LR"), map.dots.map { it.callsign }.toSet())
-        assertEquals(8000, map.radiusKm)
-        assertTrue(map.dots.single { it.callsign == "K3LR" }.east < 0)
+        // Everything fits: the user and every receiver are inside the circle.
+        val all = map.dots + map.me
+        assertTrue(all.all { Math.hypot(it.east, it.north) <= map.radiusKm })
+        assertEquals(0, map.me.km)
+        assertEquals(Geo.distanceKm(me, nodes["K3LR"]!!).roundToInt(), map.dots.single { it.callsign == "K3LR" }.km)
         assertEquals(emptyList<DoubleArray>(), map.coast)
         assertEquals(null, ReceiverMaps.of(SpotGrouper.group(listOf(a.copy(spotter = "NOPOS"))).single(), nodes, null, me))
     }
@@ -215,10 +234,12 @@ class ReceiverMapTest {
         val group = SpotGrouper.group(listOf(a.copy(spotter = "EA2CW"))).single()
         val tokyo = LatLon(35.7, 139.7)
         val map = ReceiverMaps.of(group, nodes, null, me, tokyo)!!
-        assertEquals(group.dx, map.station!!.callsign)
-        assertEquals(Geo.distanceKm(me, tokyo).roundToInt(), map.station!!.km)
-        // The far station sets the radius, not the near receiver.
-        assertEquals(16000, map.radiusKm)
+        val station = map.station!!
+        assertEquals(group.dx, station.callsign)
+        assertEquals(Geo.distanceKm(me, tokyo).roundToInt(), station.km)
+        // The map is centred between the user and the station, so it can be much tighter than around the user.
+        assertTrue(map.radiusKm < Geo.distanceKm(me, tokyo))
+        assertTrue((map.dots + map.me + station).all { Math.hypot(it.east, it.north) <= map.radiusKm })
         // With no receiver known, the station alone still makes a map.
         assertNotNull(ReceiverMaps.of(SpotGrouper.group(listOf(a.copy(spotter = "NOPOS"))).single(), nodes, null, me, tokyo)?.station)
     }

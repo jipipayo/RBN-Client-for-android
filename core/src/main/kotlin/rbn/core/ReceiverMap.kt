@@ -1,6 +1,7 @@
 package rbn.core
 
 import kotlin.math.acos
+import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -74,33 +75,83 @@ class Coastline(private val lines: List<List<LatLon>>) {
     }
 }
 
-/** A receiver on the map. */
+/** A point on the map. [km] is the distance from the user, not from the centre of the map. */
 data class MapDot(val callsign: String, val east: Double, val north: Double, val km: Int, val snrDb: Int)
 
 /**
- * What the receiver map draws: the coast and the receivers that heard a station, around the user.
+ * What the receiver map draws: the coast, the receivers that heard a station, the user and the station.
+ * The map is centred on the whole set, so [east] and [north] of every dot are from that centre.
  * [station] is where the station is, only as well as its country is known.
  */
-class ReceiverMap(val radiusKm: Int, val coast: List<DoubleArray>, val dots: List<MapDot>, val station: MapDot? = null)
+class ReceiverMap(
+    val radiusKm: Int,
+    val scaleKm: Int,
+    val coast: List<DoubleArray>,
+    val dots: List<MapDot>,
+    val me: MapDot,
+    val station: MapDot? = null,
+)
+
+/** The middle of a set of points: the centre of a small circle that holds them all. */
+object MapCenter {
+    private fun vector(p: LatLon): DoubleArray {
+        val lat = Math.toRadians(p.lat)
+        val lon = Math.toRadians(p.lon)
+        return doubleArrayOf(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat))
+    }
+
+    private fun unit(v: DoubleArray): DoubleArray {
+        val length = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+        return if (length < 1e-9) v else doubleArrayOf(v[0] / length, v[1] / length, v[2] / length)
+    }
+
+    private fun dot(a: DoubleArray, b: DoubleArray) = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+    /** Close to the smallest circle that holds [points] (Badoiu-Clarkson), better than the average of them. */
+    fun of(points: List<LatLon>): LatLon {
+        if (points.size == 1) return points[0]
+        val vectors = points.map(::vector)
+        var c = unit(DoubleArray(3) { k -> vectors.sumOf { it[k] } })
+        // A set that is spread evenly around the globe has no average: start from the first point.
+        if (c[0] == 0.0 && c[1] == 0.0 && c[2] == 0.0) c = vectors[0]
+        for (step in 1..ITERATIONS) {
+            val farthest = vectors.minByOrNull { dot(c, it) }!!
+            c = unit(DoubleArray(3) { k -> c[k] + (farthest[k] - c[k]) / (step + 1) })
+        }
+        return LatLon(Math.toDegrees(asin(c[2].coerceIn(-1.0, 1.0))), Math.toDegrees(atan2(c[1], c[0])))
+    }
+
+    private const val ITERATIONS = 200
+}
 
 object ReceiverMaps {
-    private val RADII_KM = listOf(1000, 2000, 4000, 8000, 16000, 20000)
+    private val RADII_KM = listOf(500, 1000, 2000, 3000, 4000, 6000, 8000, 10000, 12000, 16000, 20000)
+    private val SCALES_KM = listOf(100, 200, 250, 500, 1000, 1500, 2000, 2500, 3000, 5000, 10000)
 
-    /** The smallest radius that holds every receiver. */
-    fun radiusFor(farthestKm: Double): Int = RADII_KM.firstOrNull { farthestKm * 1.05 <= it } ?: RADII_KM.last()
+    /** The smallest radius that holds everything at [farthestKm] from the centre, with a margin for the labels. */
+    fun radiusFor(farthestKm: Double): Int = RADII_KM.firstOrNull { farthestKm * 1.12 <= it } ?: RADII_KM.last()
+
+    /** A round length, a bit under half the radius, for the scale bar. */
+    fun scaleFor(radiusKm: Int): Int = SCALES_KM.lastOrNull { it <= radiusKm * 0.45 } ?: SCALES_KM.first()
 
     /** Null when neither a receiver of [group] nor the station itself has a known position. */
     fun of(group: SpotGroup, nodes: NodeLocations, coast: Coastline?, me: LatLon, stationAt: LatLon? = null): ReceiverMap? {
-        val dots = group.latestBySnr.mapNotNull { spot ->
-            val position = nodes[spot.spotter] ?: return@mapNotNull null
-            val p = Azimuthal.project(me, position)
-            MapDot(spot.spotter, p.east, p.north, p.distanceKm.roundToInt(), spot.snrDb)
+        val receivers = group.latestBySnr.mapNotNull { spot -> nodes[spot.spotter]?.let { spot to it } }
+        if (receivers.isEmpty() && stationAt == null) return null
+        val points = listOf(me) + receivers.map { it.second } + listOfNotNull(stationAt)
+        val center = MapCenter.of(points)
+        fun dot(callsign: String, at: LatLon, snrDb: Int): MapDot {
+            val p = Azimuthal.project(center, at)
+            return MapDot(callsign, p.east, p.north, Geo.distanceKm(me, at).roundToInt(), snrDb)
         }
-        val station = stationAt?.let {
-            val p = Azimuthal.project(me, it)
-            MapDot(group.dx, p.east, p.north, p.distanceKm.roundToInt(), group.bestSnrDb)
-        }
-        val farthest = (dots + listOfNotNull(station)).maxOfOrNull { it.km } ?: return null
-        return ReceiverMap(radiusFor(farthest.toDouble()), coast?.project(me).orEmpty(), dots, station)
+        val radius = radiusFor(points.maxOf { Azimuthal.project(center, it).distanceKm })
+        return ReceiverMap(
+            radius,
+            scaleFor(radius),
+            coast?.project(center).orEmpty(),
+            receivers.map { (spot, at) -> dot(spot.spotter, at, spot.snrDb) },
+            dot("", me, 0),
+            stationAt?.let { dot(group.dx, it, group.bestSnrDb) },
+        )
     }
 }
