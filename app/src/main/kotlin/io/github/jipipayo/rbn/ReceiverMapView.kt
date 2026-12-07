@@ -93,40 +93,56 @@ fun ReceiverMapView(map: ReceiverMap, modifier: Modifier = Modifier) {
             drawCircle(dotColor, r, p)
             drawCircle(ground, r, p, style = Stroke(width = 1.dp.toPx()))
         }
-        // The callsigns of the strongest few, so a dot can be matched to the list below.
-        for (dot in dots.takeLast(LABELLED)) {
+        // Labels never cover each other: the station and "Tú" come first, then the strongest receivers
+        // that still fit, so a dot can be matched to the list below.
+        val taken = ArrayList<Rect>()
+        val stationAt = map.station?.let { at(it.east, it.north) }
+        val stationText = map.station?.let { measurer.measure(it.callsign, label.copy(fontWeight = FontWeight.Bold)) }
+        val stationCorner = if (stationAt != null && stationText != null) {
+            Offset(
+                (stationAt.x - stationText.size.width / 2f).coerceIn(0f, size.width - stationText.size.width),
+                (stationAt.y - 7.dp.toPx() - stationText.size.height).coerceAtLeast(0f),
+            )
+        } else {
+            null
+        }
+        if (stationCorner != null && stationText != null) taken.add(Rect(stationCorner, stationText.size.toSize()))
+        val meText = measurer.measure(me, label)
+        val meCorner = Offset(center.x + 8.dp.toPx(), center.y + 4.dp.toPx())
+        taken.add(Rect(meCorner, meText.size.toSize()))
+        var labelled = 0
+        for (dot in dots.asReversed()) {
+            if (labelled == LABELLED) break
             val text = measurer.measure(dot.callsign.substringBefore('-'), label)
             val p = at(dot.east, dot.north)
             val corner = Offset(
                 (p.x + 8.dp.toPx()).coerceAtMost(size.width - text.size.width.toFloat()),
                 p.y - text.size.height / 2f,
             )
+            val box = Rect(corner, text.size.toSize())
+            if (taken.any { it.overlaps(box) }) continue
+            taken.add(box)
+            labelled++
             drawRect(water.copy(alpha = 0.8f), corner, text.size.toSize())
             drawText(text, topLeft = corner)
         }
-        map.station?.let { station ->
-            val p = at(station.east, station.north)
+        if (stationAt != null && stationText != null && stationCorner != null) {
             val r = 7.dp.toPx()
             val diamond = Path().apply {
-                moveTo(p.x, p.y - r)
-                lineTo(p.x + r, p.y)
-                lineTo(p.x, p.y + r)
-                lineTo(p.x - r, p.y)
+                moveTo(stationAt.x, stationAt.y - r)
+                lineTo(stationAt.x + r, stationAt.y)
+                lineTo(stationAt.x, stationAt.y + r)
+                lineTo(stationAt.x - r, stationAt.y)
                 close()
             }
             drawPath(diamond, stationColor)
             drawPath(diamond, ground, style = Stroke(width = 1.5.dp.toPx()))
-            val text = measurer.measure(station.callsign, label.copy(fontWeight = FontWeight.Bold))
-            val corner = Offset(
-                (p.x - text.size.width / 2f).coerceIn(0f, size.width - text.size.width),
-                (p.y - r - text.size.height).coerceAtLeast(0f),
-            )
-            drawRect(water.copy(alpha = 0.8f), corner, text.size.toSize())
-            drawText(text, topLeft = corner)
+            drawRect(water.copy(alpha = 0.8f), stationCorner, stationText.size.toSize())
+            drawText(stationText, topLeft = stationCorner)
         }
         drawCircle(meColor, 5.dp.toPx(), center)
         drawCircle(ground, 5.dp.toPx(), center, style = Stroke(width = 1.5.dp.toPx()))
-        drawText(measurer.measure(me, label), topLeft = Offset(center.x + 8.dp.toPx(), center.y + 4.dp.toPx()))
+        drawText(meText, topLeft = meCorner)
     }
 }
 
