@@ -77,8 +77,10 @@ fun ReceiverMapView(map: ReceiverMap, modifier: Modifier = Modifier) {
         // strongest receivers that still fit, so a dot can be matched to the list below.
         val taken = ArrayList<Rect>()
         val north = measurer.measure("N", label)
-        drawText(north, topLeft = Offset(center.x - north.size.width / 2, center.y - radius + 2.dp.toPx()))
-        taken.add(Rect(Offset(center.x - north.size.width / 2, center.y - radius + 2.dp.toPx()), north.size.toSize()))
+        val northCorner = Offset(center.x - north.size.width / 2, center.y - radius + 2.dp.toPx())
+        drawRect(water.copy(alpha = 0.85f), northCorner, north.size.toSize())
+        drawText(north, topLeft = northCorner)
+        taken.add(Rect(northCorner, north.size.toSize()))
 
         val barLength = (map.scaleKm * scale)
         val barY = center.y + radius - 24.dp.toPx()
@@ -113,11 +115,15 @@ fun ReceiverMapView(map: ReceiverMap, modifier: Modifier = Modifier) {
         }
         if (stationCorner != null && stationText != null) taken.add(Rect(stationCorner, stationText.size.toSize()))
 
-        // The signal goes from the station to each receiver; without the station's position, from the user.
+        // The way of the signal, from the station (or the user) to each receiver, as the arcs they are on the globe.
         val dots = map.dots.sortedBy { it.snrDb }
-        val origin = stationPoint ?: mePoint
-        for (dot in dots) {
-            drawLine(receiverColor.copy(alpha = 0.4f), origin, at(dot.east, dot.north), strokeWidth = 1.dp.toPx())
+        for (route in map.routes) {
+            val path = Path()
+            for (i in 0 until route.size / 2) {
+                val p = at(route[2 * i], route[2 * i + 1])
+                if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+            }
+            drawPath(path, receiverColor.copy(alpha = 0.4f), style = Stroke(width = 1.dp.toPx()))
         }
         // Weaker receivers first, so the strong ones stay on top.
         for (dot in dots) {

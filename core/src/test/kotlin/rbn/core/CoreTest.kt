@@ -244,6 +244,39 @@ class ReceiverMapTest {
         assertNotNull(ReceiverMaps.of(SpotGrouper.group(listOf(a.copy(spotter = "NOPOS"))).single(), nodes, null, me, tokyo)?.station)
     }
 
+    @Test fun followsTheGreatCircle() {
+        val a = LatLon(40.9, -4.5)
+        val b = LatLon(35.7, 139.7)
+        val way = GreatCircle.between(a, b)
+        assertEquals(a.lat, way.first().lat, 1e-6)
+        assertEquals(b.lon, way.last().lon, 1e-6)
+        assertTrue(way.size > 10)
+        // Every point is on the shortest way: the two parts add up to the whole distance.
+        val whole = Geo.distanceKm(a, b)
+        assertTrue(way.all { Math.abs(Geo.distanceKm(a, it) + Geo.distanceKm(it, b) - whole) < 1.0 })
+        // To Tokyo the shortest way goes over the north, not along the parallel.
+        assertTrue(way.maxOf { it.lat } > 60)
+        assertEquals(listOf(a, a), GreatCircle.between(a, a))
+        assertEquals(2, GreatCircle.between(LatLon(0.0, 0.0), LatLon(0.0, 180.0)).size)
+    }
+
+    @Test fun drawsTheRoutesFromTheStation() {
+        val nodes = NodeLocations.parse("EA2CW IN83MG\nDF7GB JN49CX")
+        val spots = listOf("DF7GB", "EA2CW").map { a.copy(spotter = it) }
+        val group = SpotGrouper.group(spots).single()
+        val tokyo = LatLon(35.7, 139.7)
+        val map = ReceiverMaps.of(group, nodes, null, me, tokyo)!!
+        assertEquals(map.dots.size, map.routes.size)
+        map.routes.forEachIndexed { i, route ->
+            // Each route starts at the station and ends at its receiver.
+            assertEquals(map.station!!.east, route[0], 0.5)
+            assertEquals(map.dots[i].north, route[route.size - 1], 0.5)
+        }
+        // With no station position the routes start at the user.
+        val noStation = ReceiverMaps.of(group, nodes, null, me)!!
+        assertEquals(noStation.me.east, noStation.routes[0][0], 0.5)
+    }
+
     @Test fun readsEntityPositions() {
         val cty = CtyDatabase.parse(java.io.File("../app/src/main/assets/cty.dat").readText())
         val spain = cty.lookup("EA4ABC")!!.position!!

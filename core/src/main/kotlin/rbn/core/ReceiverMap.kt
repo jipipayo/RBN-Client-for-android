@@ -90,7 +90,41 @@ class ReceiverMap(
     val dots: List<MapDot>,
     val me: MapDot,
     val station: MapDot? = null,
+    /** The way of the signal to each receiver, as flat arrays of east, north, east, north... in km. */
+    val routes: List<DoubleArray> = emptyList(),
 )
+
+/** Points along the shortest way over the Earth between two places. */
+object GreatCircle {
+    private const val STEP_KM = 250.0
+    private const val MAX_POINTS = 64
+
+    /** From [a] to [b] with both ends included; a straight pair when the way is not defined or is very short. */
+    fun between(a: LatLon, b: LatLon): List<LatLon> {
+        val va = vector(a)
+        val vb = vector(b)
+        val dot = (va[0] * vb[0] + va[1] * vb[1] + va[2] * vb[2]).coerceIn(-1.0, 1.0)
+        val angle = acos(dot)
+        // Nearly the same place, or opposite sides of the globe, where every way is as short as another.
+        if (angle < 1e-6 || Math.PI - angle < 1e-3) return listOf(a, b)
+        val n = (angle * 6371.0 / STEP_KM).toInt().coerceIn(2, MAX_POINTS)
+        return List(n + 1) { i ->
+            val t = i.toDouble() / n
+            val wa = sin((1 - t) * angle) / sin(angle)
+            val wb = sin(t * angle) / sin(angle)
+            val x = wa * va[0] + wb * vb[0]
+            val y = wa * va[1] + wb * vb[1]
+            val z = wa * va[2] + wb * vb[2]
+            LatLon(Math.toDegrees(asin(z.coerceIn(-1.0, 1.0))), Math.toDegrees(atan2(y, x)))
+        }
+    }
+
+    private fun vector(p: LatLon): DoubleArray {
+        val lat = Math.toRadians(p.lat)
+        val lon = Math.toRadians(p.lon)
+        return doubleArrayOf(cos(lat) * cos(lon), cos(lat) * sin(lon), sin(lat))
+    }
+}
 
 /** The middle of a set of points: the centre of a small circle that holds them all. */
 object MapCenter {
@@ -145,6 +179,12 @@ object ReceiverMaps {
             return MapDot(callsign, p.east, p.north, Geo.distanceKm(me, at).roundToInt(), snrDb)
         }
         val radius = radiusFor(points.maxOf { Azimuthal.project(center, it).distanceKm })
+        // The signal goes from the station to each receiver; without the station's position, from the user.
+        val origin = stationAt ?: me
+        val routes = receivers.map { (_, at) ->
+            val points = GreatCircle.between(origin, at).map { Azimuthal.project(center, it) }
+            DoubleArray(points.size * 2) { if (it % 2 == 0) points[it / 2].east else points[it / 2].north }
+        }
         return ReceiverMap(
             radius,
             scaleFor(radius),
@@ -152,6 +192,7 @@ object ReceiverMaps {
             receivers.map { (spot, at) -> dot(spot.spotter, at, spot.snrDb) },
             dot("", me, 0),
             stationAt?.let { dot(group.dx, it, group.bestSnrDb) },
+            routes,
         )
     }
 }
