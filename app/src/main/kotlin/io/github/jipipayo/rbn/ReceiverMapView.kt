@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.unit.sp
@@ -37,6 +38,7 @@ fun ReceiverMapView(map: ReceiverMap, modifier: Modifier = Modifier) {
     val grid = MaterialTheme.colorScheme.outlineVariant
     val dotColor = MaterialTheme.colorScheme.primary
     val meColor = MaterialTheme.colorScheme.error
+    val stationColor = MaterialTheme.colorScheme.tertiary
     val textColor = MaterialTheme.colorScheme.onSurfaceVariant
     val ground = MaterialTheme.colorScheme.surface
     val measurer = rememberTextMeasurer()
@@ -80,8 +82,10 @@ fun ReceiverMapView(map: ReceiverMap, modifier: Modifier = Modifier) {
 
         // Weaker receivers first, so the strong ones stay on top.
         val dots = map.dots.sortedBy { it.snrDb }
+        // The signal goes from the station to each receiver.
+        val origin = map.station?.let { at(it.east, it.north) } ?: center
         for (dot in dots) {
-            drawLine(dotColor.copy(alpha = 0.35f), center, at(dot.east, dot.north), strokeWidth = 1.dp.toPx())
+            drawLine(dotColor.copy(alpha = 0.35f), origin, at(dot.east, dot.north), strokeWidth = 1.dp.toPx())
         }
         for (dot in dots) {
             val r = (2.5f + dot.snrDb / 10f).coerceIn(3f, 8f).dp.toPx()
@@ -96,6 +100,26 @@ fun ReceiverMapView(map: ReceiverMap, modifier: Modifier = Modifier) {
             val corner = Offset(
                 (p.x + 8.dp.toPx()).coerceAtMost(size.width - text.size.width.toFloat()),
                 p.y - text.size.height / 2f,
+            )
+            drawRect(water.copy(alpha = 0.8f), corner, text.size.toSize())
+            drawText(text, topLeft = corner)
+        }
+        map.station?.let { station ->
+            val p = at(station.east, station.north)
+            val r = 7.dp.toPx()
+            val diamond = Path().apply {
+                moveTo(p.x, p.y - r)
+                lineTo(p.x + r, p.y)
+                lineTo(p.x, p.y + r)
+                lineTo(p.x - r, p.y)
+                close()
+            }
+            drawPath(diamond, stationColor)
+            drawPath(diamond, ground, style = Stroke(width = 1.5.dp.toPx()))
+            val text = measurer.measure(station.callsign, label.copy(fontWeight = FontWeight.Bold))
+            val corner = Offset(
+                (p.x - text.size.width / 2f).coerceIn(0f, size.width - text.size.width),
+                (p.y - r - text.size.height).coerceAtLeast(0f),
             )
             drawRect(water.copy(alpha = 0.8f), corner, text.size.toSize())
             drawText(text, topLeft = corner)

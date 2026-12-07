@@ -77,8 +77,11 @@ class Coastline(private val lines: List<List<LatLon>>) {
 /** A receiver on the map. */
 data class MapDot(val callsign: String, val east: Double, val north: Double, val km: Int, val snrDb: Int)
 
-/** What the receiver map draws: the coast and the receivers that heard a station, around the user. */
-class ReceiverMap(val radiusKm: Int, val coast: List<DoubleArray>, val dots: List<MapDot>)
+/**
+ * What the receiver map draws: the coast and the receivers that heard a station, around the user.
+ * [station] is where the station is, only as well as its country is known.
+ */
+class ReceiverMap(val radiusKm: Int, val coast: List<DoubleArray>, val dots: List<MapDot>, val station: MapDot? = null)
 
 object ReceiverMaps {
     private val RADII_KM = listOf(1000, 2000, 4000, 8000, 16000, 20000)
@@ -86,15 +89,18 @@ object ReceiverMaps {
     /** The smallest radius that holds every receiver. */
     fun radiusFor(farthestKm: Double): Int = RADII_KM.firstOrNull { farthestKm * 1.05 <= it } ?: RADII_KM.last()
 
-    /** Null when no receiver of [group] has a known position. */
-    fun of(group: SpotGroup, nodes: NodeLocations, coast: Coastline?, me: LatLon): ReceiverMap? {
+    /** Null when neither a receiver of [group] nor the station itself has a known position. */
+    fun of(group: SpotGroup, nodes: NodeLocations, coast: Coastline?, me: LatLon, stationAt: LatLon? = null): ReceiverMap? {
         val dots = group.latestBySnr.mapNotNull { spot ->
             val position = nodes[spot.spotter] ?: return@mapNotNull null
             val p = Azimuthal.project(me, position)
             MapDot(spot.spotter, p.east, p.north, p.distanceKm.roundToInt(), spot.snrDb)
         }
-        if (dots.isEmpty()) return null
-        val radius = radiusFor(dots.maxOf { it.km }.toDouble())
-        return ReceiverMap(radius, coast?.project(me).orEmpty(), dots)
+        val station = stationAt?.let {
+            val p = Azimuthal.project(me, it)
+            MapDot(group.dx, p.east, p.north, p.distanceKm.roundToInt(), group.bestSnrDb)
+        }
+        val farthest = (dots + listOfNotNull(station)).maxOfOrNull { it.km } ?: return null
+        return ReceiverMap(radiusFor(farthest.toDouble()), coast?.project(me).orEmpty(), dots, station)
     }
 }

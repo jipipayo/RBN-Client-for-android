@@ -321,6 +321,7 @@ private fun SpotDetails(
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         ReceiverMapView(map)
                         Text(stringResource(R.string.map_caption), style = MaterialTheme.typography.bodySmall)
+                        if (map.station != null) Text(stringResource(R.string.map_station_note), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

@@ -64,4 +64,5 @@
     <string name="map_me">You</string>
     <string name="map_description">Map with the receivers that heard the station</string>
     <string name="map_caption">Centered on you. Each dot is a receiver that heard the station; a bigger dot means a stronger signal.</string>
+    <string name="map_station_note">The diamond is the station, placed at the middle of its country, so only approximately.</string>
 </resources>

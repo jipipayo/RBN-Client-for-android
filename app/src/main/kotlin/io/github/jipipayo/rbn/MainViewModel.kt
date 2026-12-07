@@ -177,7 +177,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun receiverMap(group: SpotGroup): ReceiverMap? {
         val me = myPosition ?: return null
         val db = countries ?: return null
-        return ReceiverMaps.of(group, db.nodes ?: return null, db.coast, me)
+        return ReceiverMaps.of(group, db.nodes ?: NodeLocations.parse(""), db.coast, me, db.cty?.lookup(group.dx)?.position)
     }
 
     fun country(callsign: String): Country? {

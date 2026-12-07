@@ -2,7 +2,8 @@ package rbn.core
 
 import java.util.Locale
 
-data class Entity(val name: String, val continent: String, val primaryPrefix: String)
+/** [position] is the middle of the entity as cty.dat gives it, not where a station really is. */
+data class Entity(val name: String, val continent: String, val primaryPrefix: String, val position: LatLon? = null)
 
 /** Callsign to DXCC entity lookup, reading the standard cty.dat format by AD1C. */
 class CtyDatabase private constructor(
@@ -40,7 +41,10 @@ class CtyDatabase private constructor(
                 // Entries marked with * only exist for the WAE contest list.
                 if (primary.startsWith("*")) continue
                 val name = names[primary] ?: fields[0].trim()
-                val entity = Entity(name, fields[3].trim(), primary)
+                // cty.dat counts longitude positive to the west.
+                val lat = fields[4].trim().toDoubleOrNull()
+                val lon = fields[5].trim().toDoubleOrNull()
+                val entity = Entity(name, fields[3].trim(), primary, if (lat == null || lon == null) null else LatLon(lat, -lon))
                 for (raw in fields[8].split(',')) {
                     val continent = CONTINENT.find(raw)?.groupValues?.get(1)
                     var alias = raw.replace(CONTINENT, "").replace(MODIFIERS, "").trim()

@@ -10,6 +10,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.roundToInt
 import java.net.ServerSocket
 import java.time.Instant
 import kotlin.concurrent.thread
@@ -207,6 +208,29 @@ class ReceiverMapTest {
         assertTrue(map.dots.single { it.callsign == "K3LR" }.east < 0)
         assertEquals(emptyList<DoubleArray>(), map.coast)
         assertEquals(null, ReceiverMaps.of(SpotGrouper.group(listOf(a.copy(spotter = "NOPOS"))).single(), nodes, null, me))
+    }
+
+    @Test fun placesTheStation() {
+        val nodes = NodeLocations.parse("EA2CW IN83MG")
+        val group = SpotGrouper.group(listOf(a.copy(spotter = "EA2CW"))).single()
+        val tokyo = LatLon(35.7, 139.7)
+        val map = ReceiverMaps.of(group, nodes, null, me, tokyo)!!
+        assertEquals(group.dx, map.station!!.callsign)
+        assertEquals(Geo.distanceKm(me, tokyo).roundToInt(), map.station!!.km)
+        // The far station sets the radius, not the near receiver.
+        assertEquals(16000, map.radiusKm)
+        // With no receiver known, the station alone still makes a map.
+        assertNotNull(ReceiverMaps.of(SpotGrouper.group(listOf(a.copy(spotter = "NOPOS"))).single(), nodes, null, me, tokyo)?.station)
+    }
+
+    @Test fun readsEntityPositions() {
+        val cty = CtyDatabase.parse(java.io.File("../app/src/main/assets/cty.dat").readText())
+        val spain = cty.lookup("EA4ABC")!!.position!!
+        // cty.dat counts longitude to the west; the entity comes out in the usual way.
+        assertEquals(40.0, spain.lat, 3.0)
+        assertTrue(spain.lon in -8.0..0.0)
+        assertTrue(cty.lookup("JA1ABC")!!.position!!.lon > 120)
+        assertEquals(LatLon(41.9, 12.43), CtyDatabase.parse("Sov Mil Order of Malta: 15: 28: EU: 41.90: -12.43: -1.0: 1A:\n    1A;").lookup("1A0KM")!!.position)
     }
 }
 
