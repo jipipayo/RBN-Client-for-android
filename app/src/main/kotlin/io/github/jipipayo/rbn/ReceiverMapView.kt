@@ -32,6 +32,9 @@ import rbn.core.ReceiverMap
 private val ME_COLOR = Color(0xFFD55E00)
 private val STATION_COLOR = Color(0xFF009E73)
 private val RECEIVER_COLOR_LIGHT = Color(0xFF0072B2)
+// A soft blue sea; the land stays the surface color, so the coast reads in both themes.
+private val WATER_COLOR_LIGHT = Color(0xFFD6E9F8)
+private val WATER_COLOR_DARK = Color(0xFF1F3446)
 private val RECEIVER_COLOR_DARK = Color(0xFF56B4E9)
 
 /**
@@ -41,7 +44,7 @@ private val RECEIVER_COLOR_DARK = Color(0xFF56B4E9)
  */
 @Composable
 fun ReceiverMapView(map: ReceiverMap, modifier: Modifier = Modifier) {
-    val water = MaterialTheme.colorScheme.surfaceVariant
+    val water = if (isSystemInDarkTheme()) WATER_COLOR_DARK else WATER_COLOR_LIGHT
     val land = MaterialTheme.colorScheme.surface
     val coast = MaterialTheme.colorScheme.outline
     val receiverColor = if (isSystemInDarkTheme()) RECEIVER_COLOR_DARK else RECEIVER_COLOR_LIGHT
